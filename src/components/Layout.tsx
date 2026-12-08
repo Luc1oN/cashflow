@@ -25,7 +25,9 @@ const nav: NavItem[] = [
 ]
 
 // The four pinned to the mobile bottom tab bar (the rest live in the menu).
-const primaryPaths = ['/', '/planned', '/accounts', '/savings']
+// Spending is here because it is the one thing you open on a phone mid-errand;
+// Goals is a monthly check-in, so it lives in the menu instead.
+const primaryPaths = ['/', '/spending', '/planned', '/accounts']
 const primary = primaryPaths
   .map((p) => nav.find((n) => n.to === p))
   .filter((n): n is NavItem => Boolean(n))
@@ -51,7 +53,7 @@ export default function Layout() {
 
   // The real logo (public/cashflow-icon.svg) + the name in the interface face.
   const BrandMark = <img src={`${import.meta.env.BASE_URL}cashflow-icon.svg`} alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
-  const Wordmark = <span className="font-display text-base font-semibold text-ink">CashFlow</span>
+  const Wordmark = <span className="font-display text-base font-medium text-ink">CashFlow</span>
 
   // Active = one surface step up with a hairline; the icon carries the accent.
   const rowBase = 'flex h-9 items-center gap-3 rounded-lg border px-3 text-sm font-medium transition-colors duration-150 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent'
@@ -63,13 +65,15 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-paper">
+      <a href="#main" className="skip-link">Skip to content</a>
+
       {/* Mobile top bar with the menu (drawer) button */}
-      <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-bg2 px-4 rail:hidden">
-        <button onClick={() => setDrawerOpen(true)} aria-label="Open menu" className="grid h-9 w-9 place-items-center rounded-lg text-ink transition-colors duration-150 hover:bg-surface2">
+      <header className="pad-safe-top sticky top-0 z-40 flex items-center gap-3 border-b border-line bg-bg2 px-4 py-2 rail:hidden">
+        <button onClick={() => setDrawerOpen(true)} aria-label="Open menu" aria-expanded={drawerOpen} className="-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink transition-colors duration-150 hover:bg-surface2">
           <Menu {...iconProps} size={20} />
         </button>
         <NavLink to="/" className="flex items-center gap-2">{BrandMark}{Wordmark}</NavLink>
-        <button onClick={toggle} aria-label={theme === 'midnight' ? 'Switch to Daylight' : 'Switch to Midnight'} className="ml-auto grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface2 hover:text-ink">
+        <button onClick={toggle} aria-label={theme === 'midnight' ? 'Switch to Daylight' : 'Switch to Midnight'} className="-mr-2 ml-auto grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface2 hover:text-ink">
           {theme === 'midnight' ? <Sun {...iconProps} /> : <Moon {...iconProps} />}
         </button>
       </header>
@@ -107,7 +111,7 @@ export default function Layout() {
 
         {/* Main content */}
         <div className="min-w-0 flex-1">
-          <main className="mx-auto w-full max-w-[1280px] px-4 pb-24 pt-6 rail:px-10 rail:pb-12 rail:pt-8">
+          <main id="main" tabIndex={-1} className="pad-content-bottom mx-auto w-full max-w-[1280px] px-4 pt-6 rail:px-10 rail:!pb-12 rail:pt-8">
             <Outlet />
           </main>
         </div>
@@ -117,10 +121,10 @@ export default function Layout() {
       {drawerOpen && (
         <div className="fixed inset-0 z-50 rail:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-black/50" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col border-r border-line bg-bg2">
+          <div className="pad-safe-top pad-safe-bottom absolute inset-y-0 left-0 flex w-72 max-w-[85%] flex-col border-r border-line bg-bg2">
             <div className="flex h-14 items-center justify-between border-b border-line px-4">
               <NavLink to="/" className="flex items-center gap-2">{BrandMark}{Wordmark}</NavLink>
-              <button onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="grid h-9 w-9 place-items-center rounded-lg text-ink transition-colors duration-150 hover:bg-surface2">
+              <button onClick={() => setDrawerOpen(false)} aria-label="Close menu" className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-ink transition-colors duration-150 hover:bg-surface2">
                 <X {...iconProps} size={20} />
               </button>
             </div>
@@ -143,7 +147,7 @@ export default function Layout() {
       )}
 
       {/* Mobile bottom tab bar — 4 primary destinations */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg2 pb-[env(safe-area-inset-bottom)] rail:hidden" aria-label="Quick navigation">
+      <nav className="pad-safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg2 rail:hidden" aria-label="Quick navigation">
         <div className="grid grid-cols-4">
           {primary.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.exact}

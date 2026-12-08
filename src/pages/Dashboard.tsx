@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { differenceInCalendarDays, format, parseISO, startOfMonth } from 'date-fns'
@@ -6,7 +6,7 @@ import {
   Area, AreaChart, CartesianGrid, Line, ReferenceDot, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { Check, CheckCircle2, Circle, Pencil, X } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, Check, CheckCircle2, Circle, Info, Pencil, X } from 'lucide-react'
 import { isCoarsePointer, useCountUp } from '../lib/anim'
 import { aggregateByCategory } from '../lib/categories'
 import { supabase } from '../lib/supabase'
@@ -16,6 +16,7 @@ import { useChartColors } from '../contexts/ThemeContext'
 import { useTable } from '../lib/useTable'
 import { buildForecast, cashPosition, creditCard, netWorth, perMonth, type ForecastDay } from '../lib/forecast'
 import { applySettlement, buildSettlementPlan, type SettlementPlan } from '../lib/settle'
+import { buildVerdict, safeToSpend, type SafeToSpend, type Verdict } from '../lib/verdict'
 import { money, moneyShort, titleCase } from '../lib/format'
 import type { Account, Bill, BudgetAlert, Expense, Income, Loan, PlannedExpense, Profile, SavingsGoal } from '../lib/types'
 import { Badge, Button, Card, Field, Modal, Money, PageHeader, Select, Skeleton, TextInput } from '../components/ui'
@@ -29,6 +30,9 @@ export default function Dashboard() {
   const { toast } = useToast()
   const queryClient = useQueryClient()
   const colors = useChartColors()
+  // Gradient ids must be unique per mounted chart — a hardcoded id means a
+  // second chart on the page steals the first one's fill.
+  const gradientId = useId().replace(/:/g, '')
 
   const accounts = useTable<Account>('accounts')
   const bills = useTable<Bill>('bills')
@@ -102,6 +106,20 @@ export default function Dashboard() {
   const monthlyIncome = income.rows.filter((i) => i.is_active).reduce((s, i) => s + perMonth(Number(i.amount), i.frequency), 0)
   const monthlyBills = bills.rows.filter((b) => b.is_active).reduce((s, b) => s + perMonth(Number(b.amount), b.frequency), 0)
   const pctUsed = card && Number(card.credit_limit) > 0 ? (Number(card.balance) / Number(card.credit_limit)) * 100 : 0
+
+  // The headline answer and the spendable number, both derived from the very
+  // forecast the chart below draws — so they can never contradict the picture.
+  const verdict = useMemo(
+    () => buildVerdict({ forecast, accounts: accounts.rows, income: income.rows, monthlyBills }),
+    [forecast, accounts.rows, income.rows, monthlyBills],
+  )
+  const spendable = useMemo(
+    () => safeToSpend({
+      forecast, accounts: accounts.rows, income: income.rows,
+      budgets: budgets.rows, expenses: expenses.rows,
+    }),
+    [forecast, accounts.rows, income.rows, budgets.rows, expenses.rows],
+  )
 
   const heroValue = card ? forecast.startAvailable : cashPosition(accounts.rows)
   const availRef = useCountUp<HTMLParagraphElement>(heroValue, money)
@@ -191,8 +209,6 @@ export default function Dashboard() {
   const showOnboarding = !profile?.onboarding_dismissed && (accounts.rows.length === 0 || income.rows.length === 0 || bills.rows.length === 0)
 
   const low = forecast.lowestAvailable
-  const lowTone = low.available < 0 ? 'text-neg' : low.available < 200 ? 'text-warn' : 'text-ink'
-
   const lastDay = forecast.days[forecast.days.length - 1]?.date
 
   return (
@@ -223,8 +239,10 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Position: the figure, the limit bar, and a ruled list of the month */}
+      {/* Position: the verdict, then the figure that evidences it, the limit bar,
+          and a ruled list led by the one number you act on (safe to spend) */}
       <Card className="mb-6 p-6">
+        <VerdictBanner verdict={verdict} horizonDays={activeHorizon} />
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div className="min-w-0">
             {card ? (
@@ -233,7 +251,7 @@ export default function Dashboard() {
                 <p ref={availRef} className={`mt-2 font-display text-5xl font-medium leading-none tabular-nums ${heroValue < 0 ? 'text-neg' : 'text-ink'}`}>{money(heroValue)}</p>
                 <p className="mt-3 flex flex-wrap items-center gap-x-1 text-sm text-slate2">
                   <span>of <span className="font-num tabular-nums text-ink">{money(forecast.limit)}</span> limit · <span className="font-num tabular-nums text-ink">{money(Number(card.balance))}</span> owed</span>
-                  <button onClick={openEditBalance} aria-label="Edit card balance" title="Edit balance" className="grid h-7 w-7 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                  <button onClick={openEditBalance} aria-label="Edit card balance" title="Edit balance" className="-my-1 grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                     <Pencil size={14} strokeWidth={1.5} aria-hidden />
                   </button>
                 </p>
@@ -253,14 +271,9 @@ export default function Dashboard() {
           </div>
 
           <dl className="divide-y divide-line self-start border-t border-line text-sm lg:border-l lg:border-t-0 lg:pl-8">
+            <SafeToSpendRow spendable={spendable} known={verdict.kind !== 'insufficient'} />
             <LedgerRow label="Monthly income" value={`+${money(monthlyIncome)}`} />
             <LedgerRow label="Monthly bills" value={money(monthlyBills)} />
-            <LedgerRow
-              label={<><LowPointMark />{activeHorizon}-day low point</>}
-              value={money(low.available)}
-              valueClass={lowTone}
-              sub={`${format(parseISO(low.date), 'EEE d MMM')}${low.available < 0 ? ' · over limit' : ''}`}
-            />
           </dl>
         </div>
       </Card>
@@ -290,9 +303,7 @@ export default function Dashboard() {
         <p className="mt-2 max-w-2xl text-sm text-slate2">
           {!hasData
             ? 'Add your card, salary and bills to see the forecast'
-            : forecast.firstOverLimit
-              ? <>You'd go <span className="font-medium text-neg">over your {money(forecast.limit)} limit on {format(parseISO(forecast.firstOverLimit), 'EEEE d MMM')}</span>. Move a planned expense or trim a bill.</>
-              : <>You stay within your limit through {lastDay ? format(parseISO(lastDay), 'd MMM') : '—'}. Tightest day is <span className="whitespace-nowrap text-ink"><LowPointMark className="mx-1 align-[-1px]" />{format(parseISO(low.date), 'd MMM')}</span> with <span className="font-num tabular-nums text-ink">{money(low.available)}</span> free.</>}
+            : <>Day by day to {lastDay ? format(parseISO(lastDay), 'd MMM') : '—'}. The ringed day is your tightest, <span className="whitespace-nowrap text-ink"><LowPointMark className="mx-1 align-[-1px]" />{format(parseISO(low.date), 'd MMM')}</span> at <span className="font-num tabular-nums text-ink">{money(low.available)}</span>.</>}
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate2">
           <LegendSwatch color={colors.accent}>Available credit</LegendSwatch>
@@ -305,11 +316,11 @@ export default function Dashboard() {
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 20, right: 8, bottom: 0, left: 0 }}>
               <defs>
-                <linearGradient id="availFill" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id={`avail-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={colors.accent} stopOpacity={0.14} />
                   <stop offset="100%" stopColor={colors.accent} stopOpacity={0} />
                 </linearGradient>
-                <linearGradient id="vaultFill" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id={`vault-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor={colors.vault} stopOpacity={0.1} />
                   <stop offset="100%" stopColor={colors.vault} stopOpacity={0} />
                 </linearGradient>
@@ -322,8 +333,8 @@ export default function Dashboard() {
               {forecast.limit > 0 && (
                 <ReferenceLine y={forecast.limit} stroke={colors.slate} strokeDasharray="4 4" />
               )}
-              <Area type="monotone" dataKey="vault" name="Vault" stroke={colors.vault} strokeWidth={1.5} fill="url(#vaultFill)" dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
-              <Area type="monotone" dataKey="available" name="Available credit" stroke={colors.accent} strokeWidth={2} fill="url(#availFill)" activeDot={{ r: 4, strokeWidth: 2, stroke: colors.surface }} />
+              <Area type="monotone" dataKey="vault" name="Vault" stroke={colors.vault} strokeWidth={1.5} fill={`url(#vault-${gradientId})`} dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+              <Area type="monotone" dataKey="available" name="Available credit" stroke={colors.accent} strokeWidth={2} fill={`url(#avail-${gradientId})`} activeDot={{ r: 4, strokeWidth: 2, stroke: colors.surface }} />
               {scenarioForecast && (
                 <Line type="monotone" dataKey="scenarioAvailable" name="Scenario" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="6 4" dot={false} />
               )}
@@ -600,6 +611,120 @@ function LegendSwatch({ color, dashed = false, children }: { color: string; dash
       <span aria-hidden className="inline-block w-4 border-t-2" style={{ borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }} />
       {children}
     </span>
+  )
+}
+
+/**
+ * The plain-English answer to "am I OK?", above the figure that evidences it.
+ *
+ * The sentence itself carries the meaning — the icon and colour only reinforce
+ * it — so the verdict still reads correctly in greyscale or to a screen reader.
+ * All clear sits quietly on a hairline; tight and over-limit get a tinted panel
+ * so "you go over your limit on Sunday" never looks as calm as "you're fine".
+ */
+function VerdictBanner({ verdict, horizonDays }: { verdict: Verdict; horizonDays: number }) {
+  const { headline, detail, Icon, tone } = verdictCopy(verdict, horizonDays)
+  const frame = {
+    calm: 'border-b border-line pb-6',
+    warn: 'rounded-xl bg-warn/10 px-4 py-3',
+    bad: 'rounded-xl bg-neg/10 px-4 py-3',
+  }[tone]
+  const ink = { calm: 'text-ink', warn: 'text-warn', bad: 'text-neg' }[tone]
+  return (
+    <div className={`mb-6 ${frame}`}>
+      <p className={`flex items-center gap-2 text-base font-medium ${ink}`}>
+        <Icon size={16} strokeWidth={1.5} aria-hidden className={`shrink-0 ${tone === 'calm' ? 'text-accent' : ''}`} />
+        {headline}
+      </p>
+      <p className="mt-1 max-w-xl pl-6 text-sm text-slate2">{detail}</p>
+    </div>
+  )
+}
+
+/**
+ * Turns the verdict data into the sentence a person would actually say.
+ *
+ * Deliberately avoids restating the headroom figure: the Safe to spend tile
+ * sits inches away showing exactly that number, and printing it twice in two
+ * different wordings reads like a bug. The sentence owns *when* and *what to
+ * do*; the tile owns *how much*. The breach case is the exception — how far
+ * short you'd go is a different number from what's spare today.
+ */
+function verdictCopy(v: Verdict, horizonDays: number) {
+  const day = (iso: string) => format(parseISO(iso), 'EEEE d MMM')
+  const shortDay = (iso: string) => format(parseISO(iso), 'd MMM')
+
+  if (v.kind === 'insufficient') {
+    return {
+      tone: 'calm' as const,
+      Icon: Info,
+      headline: 'Not enough to forecast yet',
+      detail: 'Add your card, your salary and your regular bills and this will tell you where you stand.',
+    }
+  }
+
+  if (v.kind === 'breach') {
+    const when = v.daysToBreach === 0 ? 'today' : v.daysToBreach === 1 ? 'tomorrow' : day(v.breachDate!)
+    const over = moneyShort(Math.abs(v.worstOverrun ?? 0))
+    return {
+      tone: 'bad' as const,
+      Icon: AlertOctagon,
+      headline: v.basis === 'credit' ? `You go over your limit ${when}` : `You run out of cash ${when}`,
+      detail: v.daysToBreach !== null && v.daysToBreach > 1
+        ? `That's in ${v.daysToBreach} days, and you'd be about ${over} short at the worst of it. Move a planned expense or trim a bill.`
+        : `You'd be about ${over} short at the worst of it. Move a planned expense or trim a bill.`,
+    }
+  }
+
+  if (v.kind === 'tight') {
+    return {
+      tone: 'warn' as const,
+      Icon: AlertTriangle,
+      headline: `It gets tight on ${day(v.lowest.date)}`,
+      detail: v.payday
+        ? `That leaves you less than a week of usual outgoings in reserve — worth watching until payday on ${shortDay(v.payday)}.`
+        : 'That leaves you less than a week of usual outgoings in reserve.',
+    }
+  }
+
+  return {
+    tone: 'calm' as const,
+    Icon: CheckCircle2,
+    headline: v.payday && v.lowestBeforePayday ? "You're fine until payday" : `You're fine for the next ${horizonDays} days`,
+    detail: v.payday && v.lowestBeforePayday
+      ? `Your tightest day is ${shortDay(v.lowest.date)}, just before payday on ${shortDay(v.payday)}.`
+      : `Your tightest day is ${shortDay(v.lowest.date)}.`,
+  }
+}
+
+/**
+ * What you could spend today without the forecast hitting the wall before the
+ * next payday. Given more visual weight than the other ledger rows because it is the
+ * one number here you act on.
+ */
+function SafeToSpendRow({ spendable, known }: { spendable: SafeToSpend; known: boolean }) {
+  const { total, perDay, days, until, untilIsPayday, limitedBy } = spendable
+  const payday = format(parseISO(until), 'd MMM')
+  // Whole units, not cents: this is guidance for a decision in a shop, not a
+  // balance. Rounding down also keeps the number honest as a ceiling.
+  const sub = !known
+    ? 'Add your card and salary'
+    : total === 0
+      ? untilIsPayday ? `Nothing spare before payday, ${payday}` : 'Nothing spare right now'
+      : limitedBy === 'budget'
+        ? `Held to your monthly budget · ${moneyShort(perDay)}/day`
+        : untilIsPayday
+          ? `Until payday, ${payday} · ${moneyShort(perDay)}/day`
+          : `Over the next ${days} days · ${moneyShort(perDay)}/day`
+
+  return (
+    <div className="py-4 lg:pt-0" title="How much more you could spend today and still stay inside your limit up to your next payday.">
+      <dt className="text-sm text-slate2">Safe to spend</dt>
+      <dd className="mt-1">
+        <span className="block font-display text-3xl font-medium tabular-nums text-ink">{known ? moneyShort(total) : '—'}</span>
+        <span className="mt-1 block text-xs text-slate2">{sub}</span>
+      </dd>
+    </div>
   )
 }
 

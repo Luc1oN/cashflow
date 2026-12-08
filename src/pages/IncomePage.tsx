@@ -62,8 +62,8 @@ export default function IncomePage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="font-num font-medium text-pos">+{money(Number(i.amount))}</span>
-                  <button onClick={() => open(i)} className="text-sm text-slate2 hover:text-ink">Edit</button>
+                  <span className="font-num font-medium tabular-nums text-pos">+{money(Number(i.amount))}</span>
+                  <button onClick={() => open(i)} className="-mr-2 grid h-11 min-w-11 shrink-0 place-items-center rounded-lg px-2 text-sm font-medium text-slate2 transition-colors duration-150 hover:bg-mist hover:text-ink">Edit</button>
                 </div>
               </li>
             ))}
