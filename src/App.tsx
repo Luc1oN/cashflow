@@ -40,6 +40,7 @@ function CurrencyGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return
     let cancelled = false
+    let settled = false
     // async/await, not .then().catch(): the Supabase builder's .then() returns a
     // bare PromiseLike with no .catch, and a transport failure rejects rather
     // than resolving with an `error` — so without catching it the gate never
@@ -55,13 +56,15 @@ function CurrencyGate({ children }: { children: ReactNode }) {
         if (cancelled) return
         setDegraded(true)
       } finally {
+        settled = true
         if (!cancelled) setReady(true)
       }
     })()
 
     // And if the request neither resolves nor rejects, don't strand the user.
+    // Only while it is still pending: once it has answered, the outcome above stands.
     const failsafe = setTimeout(() => {
-      if (!cancelled) { setDegraded(true); setReady(true) }
+      if (!cancelled && !settled) { setDegraded(true); setReady(true) }
     }, 8000)
     return () => { cancelled = true; clearTimeout(failsafe) }
   }, [user])

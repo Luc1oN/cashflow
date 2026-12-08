@@ -8,6 +8,7 @@ import { exportTableCsv, isRevolutCsv, parseExpensesCsv, parseRevolutCsv, type P
 import { getCurrency, titleCase } from '../lib/format'
 import type { Profile } from '../lib/types'
 import { Button, Card, Field, Modal, PageHeader, Select, Skeleton, TextInput, Toggle } from '../components/ui'
+import RemindersCard from '../components/RemindersCard'
 
 const EXPORT_TABLES = ['accounts', 'income', 'bills', 'savings_goals', 'planned_expenses', 'expenses', 'budget_alerts', 'loans', 'transactions']
 const HORIZONS = [30, 60, 90, 180, 365]
@@ -167,6 +168,8 @@ export default function Settings() {
             </div>
           </div>
         </Card>
+
+        <RemindersCard />
 
         <Card className="space-y-4 p-5">
           <h2 className="font-display text-lg font-medium text-ink">Security</h2>

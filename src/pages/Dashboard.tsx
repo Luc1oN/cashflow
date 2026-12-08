@@ -6,7 +6,7 @@ import {
   Area, AreaChart, CartesianGrid, Line, ReferenceDot, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { AlertOctagon, AlertTriangle, Check, CheckCircle2, Circle, Info, Pencil, X } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, CalendarClock, Check, CheckCircle2, Circle, Info, Pencil, X } from 'lucide-react'
 import { isCoarsePointer, useCountUp } from '../lib/anim'
 import { aggregateByCategory } from '../lib/categories'
 import { supabase } from '../lib/supabase'
@@ -17,6 +17,7 @@ import { useTable } from '../lib/useTable'
 import { buildForecast, cashPosition, creditCard, netWorth, perMonth, type ForecastDay } from '../lib/forecast'
 import { applySettlement, buildSettlementPlan, type SettlementPlan } from '../lib/settle'
 import { buildVerdict, safeToSpend, type SafeToSpend, type Verdict } from '../lib/verdict'
+import { addDaysIso, dueOn, type DayDue } from '../lib/reminders'
 import { money, moneyShort, titleCase } from '../lib/format'
 import type { Account, Bill, BudgetAlert, Expense, Income, Loan, PlannedExpense, Profile, SavingsGoal } from '../lib/types'
 import { Badge, Button, Card, Field, Modal, Money, PageHeader, Select, Skeleton, TextInput } from '../components/ui'
@@ -204,6 +205,7 @@ export default function Dashboard() {
 
   const today = format(new Date(), 'yyyy-MM-dd')
   const settledToday = profile?.last_settled_date === today
+  const dueTomorrow = dueOn(addDaysIso(today, 1), { income: income.rows, bills: bills.rows, planned: planned.rows })
   const daysSinceSettle = profile?.last_settled_date ? differenceInCalendarDays(new Date(), parseISO(profile.last_settled_date)) : null
   const hasData = !!card && income.rows.some((i) => i.is_active)
   const showOnboarding = !profile?.onboarding_dismissed && (accounts.rows.length === 0 || income.rows.length === 0 || bills.rows.length === 0)
@@ -226,6 +228,8 @@ export default function Dashboard() {
           </Button>
         }
       />
+
+      <TomorrowLine due={dueTomorrow} />
 
       {showOnboarding && (
         <OnboardingChecklist
@@ -591,6 +595,35 @@ function ForecastTooltip({ active, payload, lowDate }: {
 /** Signature: the tightest day is always marked with this amber ring. */
 function LowPointMark({ className = '' }: { className?: string }) {
   return <span aria-hidden className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full border-2 border-warn ${className}`} />
+}
+
+/**
+ * What lands tomorrow, in one quiet line under the date: the same items the
+ * evening-before phone reminders announce. Hidden when nothing is due.
+ */
+function TomorrowLine({ due }: { due: DayDue }) {
+  const items = [
+    ...due.income.map((i) => ({ name: i.name, value: `+${money(i.amount)}` })),
+    ...due.bills.map((b) => ({ name: b.name, value: money(b.amount) })),
+    ...due.planned.map((p) => ({ name: p.name, value: money(p.amount) })),
+  ]
+  if (items.length === 0) return null
+  const shown = items.slice(0, 4)
+  return (
+    <p className="-mt-4 mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate2">
+      <span className="flex items-center gap-2 font-medium text-ink">
+        <CalendarClock size={16} strokeWidth={1.5} aria-hidden className="text-accent" />
+        {due.payday ? 'Pay day tomorrow' : 'Tomorrow'}
+      </span>
+      {shown.map((i, n) => (
+        <span key={n} className="whitespace-nowrap">
+          <span aria-hidden className="mr-2">·</span>
+          {i.name} <span className="font-num tabular-nums text-ink">{i.value}</span>
+        </span>
+      ))}
+      {items.length > shown.length && <span><span aria-hidden className="mr-2">·</span>and {items.length - shown.length} more</span>}
+    </p>
+  )
 }
 
 function LedgerRow({ label, value, sub, valueClass = 'text-ink' }: { label: ReactNode; value: string; sub?: string; valueClass?: string }) {
