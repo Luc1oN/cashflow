@@ -56,7 +56,7 @@ export default function Planned() {
         </div>
       </div>
       <div className="flex items-center gap-4">
-        <span className="font-num font-semibold text-ink">−{money(Number(p.amount))}</span>
+        <span className="font-num font-medium text-ink">−{money(Number(p.amount))}</span>
         <button onClick={() => open(p)} className="text-sm text-slate2 hover:text-ink">Edit</button>
       </div>
     </li>
@@ -68,11 +68,11 @@ export default function Planned() {
       {loading ? <p className="text-slate2">Loading…</p> : rows.length === 0 ? (
         <EmptyState message="Nothing planned. Add upcoming one-offs — a holiday, a gift, car service — so they show in the forecast." />
       ) : (
-        <div className="space-y-[18px]">
+        <div className="space-y-4">
           {plannedByCat.length > 0 && (
             <Card className="p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-lg font-semibold text-ink">By category</h2>
+                <h2 className="font-display text-lg font-medium text-ink">By category</h2>
                 <span className="font-num text-sm text-slate2">{money(plannedTotal)} planned</span>
               </div>
               <CategorySummary slices={plannedByCat} />
@@ -83,7 +83,7 @@ export default function Planned() {
           </Card>
           {done.length > 0 && (
             <div>
-              <h2 className="mb-2 text-sm font-medium uppercase tracking-wide text-slate2">Paid</h2>
+              <h2 className="mb-2 text-sm font-medium text-slate2">Paid</h2>
               <Card><ul className="divide-y divide-line">{done.map((p) => <Row key={p.id} p={p} />)}</ul></Card>
             </div>
           )}

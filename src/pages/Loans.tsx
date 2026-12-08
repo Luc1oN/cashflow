@@ -79,24 +79,24 @@ export default function Loans() {
             <>
               <div className="grid gap-4 sm:grid-cols-3">
                 <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Payoff date</p>
-                  <p className="mt-1 font-num text-xl font-semibold text-ink">
+                  <p className="text-sm text-slate2">Payoff date</p>
+                  <p className="mt-1 font-display text-xl font-medium text-ink tabular-nums">
                     {forecast.payoffDate ? format(parseISO(forecast.payoffDate), 'd MMM yyyy') : '30+ years'}
                   </p>
                 </Card>
                 <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Total interest</p>
-                  <p className="mt-1 font-num text-xl font-semibold text-amber2">{money(forecast.totalInterest)}</p>
+                  <p className="text-sm text-slate2">Total interest</p>
+                  <p className="mt-1 font-display text-xl font-medium text-amber2 tabular-nums">{money(forecast.totalInterest)}</p>
                 </Card>
                 <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Total to repay</p>
-                  <p className="mt-1 font-num text-xl font-semibold text-ink">{money(forecast.totalPaid)}</p>
+                  <p className="text-sm text-slate2">Total to repay</p>
+                  <p className="mt-1 font-display text-xl font-medium text-ink tabular-nums">{money(forecast.totalPaid)}</p>
                 </Card>
               </div>
 
               <Card className="p-5">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-semibold text-ink">{selected.name} — balance over time</h2>
+                  <h2 className="font-display text-lg font-medium text-ink">{selected.name} — balance over time</h2>
                   <div className="flex gap-2">
                     <Button variant="ghost" onClick={() => { setLumpFor(selected); setLumpForm(blankLump) }}>Add lump sum</Button>
                     <Button variant="ghost" onClick={() => open(selected)}>Edit loan</Button>
@@ -126,7 +126,7 @@ export default function Loans() {
 
               {selectedLumps.length > 0 && (
                 <Card>
-                  <h2 className="px-5 pt-4 font-display text-lg font-semibold text-ink">One-off payments</h2>
+                  <h2 className="px-5 pt-4 font-display text-lg font-medium text-ink">One-off payments</h2>
                   <ul className="divide-y divide-line">
                     {selectedLumps.map((p) => (
                       <li key={p.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
@@ -135,7 +135,7 @@ export default function Loans() {
                           <p className="text-xs text-slate2">{format(parseISO(p.payment_date), 'd MMM yyyy')}</p>
                         </div>
                         <div className="flex items-center gap-4">
-                          <span className="font-num font-semibold text-mossdeep">−{money(Number(p.amount))}</span>
+                          <span className="font-num font-medium text-mossdeep">−{money(Number(p.amount))}</span>
                           <button onClick={() => lumps.remove(p.id)} className="text-xs text-claret hover:underline">Remove</button>
                         </div>
                       </li>

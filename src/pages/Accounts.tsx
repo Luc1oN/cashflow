@@ -59,7 +59,7 @@ export default function Accounts() {
       ) : (
         <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
           {rows.map((a) => a.type === 'credit_card' ? (
-            <Card key={a.id} className="lift overflow-hidden p-5">
+            <Card key={a.id} className="overflow-hidden p-5">
               <div className="mb-4 flex items-start justify-between gap-2">
                 <div>
                   <p className="font-medium text-ink">{a.name}</p>
@@ -68,14 +68,14 @@ export default function Accounts() {
                 <button onClick={() => open(a)} className="text-sm text-slate2 hover:text-ink">Edit</button>
               </div>
               <CreditCardVisual name={a.name} holder={holder} last4={last4(a.id)} />
-              <p className="mt-4 text-xs font-medium uppercase tracking-wide text-slate2">Balance owed</p>
-              <p className="font-num text-2xl font-semibold text-neg">{money(Number(a.balance))}</p>
+              <p className="mt-4 text-sm text-slate2">Balance owed</p>
+              <p className="font-display text-2xl font-medium text-neg tabular-nums">{money(Number(a.balance))}</p>
               {a.credit_limit != null && Number(a.credit_limit) > 0 && (() => {
                 const used = Math.min((Number(a.balance) / Number(a.credit_limit)) * 100, 100)
                 return (
                   <>
-                    <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-mist">
-                      <div className="grad-accent h-full rounded-full" style={{ width: `${used}%` }} />
+                    <div className="mt-3 h-2 overflow-hidden rounded-full bg-mist" role="img" aria-label={`${Math.round(used)}% of limit used`}>
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${100 - used}%` }} />
                     </div>
                     <p className="mt-1.5 text-xs text-slate2">
                       {money(Number(a.credit_limit) - Number(a.balance))} available · Limit {money(Number(a.credit_limit))} · {Math.round(used)}% used
@@ -86,7 +86,7 @@ export default function Accounts() {
               {a.notes && <p className="mt-2 text-xs text-slate2">{a.notes}</p>}
             </Card>
           ) : (
-            <Card key={a.id} className="lift p-5">
+            <Card key={a.id} className="p-5">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="font-medium text-ink">{a.name}</p>
@@ -95,7 +95,7 @@ export default function Accounts() {
                 </div>
                 <button onClick={() => open(a)} className="text-sm text-slate2 hover:text-ink">Edit</button>
               </div>
-              <p className={`mt-3 font-num text-2xl font-semibold ${Number(a.balance) < 0 ? 'text-neg' : 'text-ink'}`}>{money(Number(a.balance))}</p>
+              <p className={`mt-3 font-display text-2xl font-medium ${Number(a.balance) < 0 ? 'text-neg' : 'text-ink'} tabular-nums`}>{money(Number(a.balance))}</p>
               <p className="mt-1 text-xs text-slate2">This balance is the starting point of your forecast</p>
               {a.notes && <p className="mt-2 text-xs text-slate2">{a.notes}</p>}
             </Card>

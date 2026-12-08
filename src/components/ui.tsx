@@ -1,15 +1,17 @@
 import { type ReactNode, type FormEvent, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 import { money } from '../lib/format'
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[22px] border border-line bg-surface shadow-card ${className}`}>{children}</div>
+  return <div className={`rounded-2xl border border-line bg-surface shadow-card ${className}`}>{children}</div>
 }
 
 export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-3xl font-semibold text-ink">{title}</h1>
+        <h1 className="font-display text-3xl font-medium leading-tight text-ink">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate2">{subtitle}</p>}
       </div>
       {action}
@@ -26,16 +28,16 @@ export function Button({ children, onClick, type = 'button', variant = 'primary'
   className?: string
 }) {
   const styles = {
-    primary: 'grad-accent text-white shadow-[0_6px_18px_-6px_rgb(var(--accent)/0.55)] hover:brightness-110 active:translate-y-px',
+    primary: 'border border-transparent bg-btn text-on-btn hover:bg-btn/90',
     ghost: 'border border-line bg-surface text-ink hover:bg-surface2',
-    danger: 'bg-surface border border-line text-neg hover:border-neg/40',
+    danger: 'border border-line bg-surface text-neg hover:border-neg/40',
   }[variant]
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-[12px] px-4 py-2 text-sm font-medium transition-all disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${styles} ${className}`}
+      className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 ease-out active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${styles} ${className}`}
     >
       {children}
     </button>
@@ -52,7 +54,7 @@ export function Field({ label, children, error }: { label: string; children: Rea
   )
 }
 
-const inputClass = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-slate2/70 focus:outline-none focus:ring-2 focus:ring-accent/40'
+const inputClass = 'w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-slate2/70 transition-[border-color,box-shadow] duration-150 ease-out focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20'
 
 export function TextInput(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={inputClass} />
@@ -74,9 +76,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-line'}`}
+        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-150 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${checked ? 'bg-accent' : 'bg-border2'}`}
       >
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-surface transition-all ${checked ? 'left-[18px]' : 'left-0.5'}`} />
+        <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ease-out ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
       </button>
       {label}
     </label>
@@ -90,7 +92,7 @@ export function Badge({ children, tone = 'neutral' }: { children: ReactNode; ton
     warn: 'bg-amber2/10 text-amber2',
     bad: 'bg-claret/10 text-claret',
   }[tone]
-  return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${styles}`}>{children}</span>
+  return <span className={`inline-block rounded px-1.5 py-0.5 align-middle text-xs font-medium leading-none ${styles}`}>{children}</span>
 }
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -132,9 +134,10 @@ export function Modal({ title, open, onClose, children }: { title: string; open:
   }, [open])
 
   if (!open) return null
-  return (
+  // Portal to <body> so no transformed/animated ancestor can capture the fixed overlay.
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/50 p-4"
       style={{
         paddingTop: 'max(1rem, env(safe-area-inset-top))',
         paddingBottom: 'max(1rem, env(safe-area-inset-bottom))',
@@ -149,16 +152,19 @@ export function Modal({ title, open, onClose, children }: { title: string; open:
         // dvh (not vh) so mobile browser chrome / the on-screen keyboard can't
         // push the actions off-screen; my-auto keeps it centred but lets a tall
         // form scroll inside the overlay.
-        className="my-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 shadow-card animate-rise"
+        className="my-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-6 shadow-card animate-rise"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 text-slate2 hover:bg-mist">✕</button>
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="font-display text-lg font-medium text-ink">{title}</h2>
+          <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg text-slate2 transition-colors duration-150 hover:bg-mist hover:text-ink">
+            <X size={16} strokeWidth={1.5} aria-hidden />
+          </button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
@@ -215,7 +221,7 @@ export function EmptyState({ message, action }: { message: string; action?: Reac
 
 export function Money({ value, signed = false }: { value: number; signed?: boolean }) {
   const cls = value < 0 ? 'text-claret' : signed && value > 0 ? 'text-mossdeep' : 'text-ink'
-  return <span className={`font-num ${cls}`}>{signed && value > 0 ? '+' : ''}{money(value)}</span>
+  return <span className={`font-num tabular-nums ${cls}`}>{signed && value > 0 ? '+' : ''}{money(value)}</span>
 }
 
 export function Skeleton({ className = '' }: { className?: string }) {

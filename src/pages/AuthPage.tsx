@@ -25,11 +25,10 @@ export default function AuthPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper px-4">
       <div className="w-full max-w-sm">
-        <h1 className="mb-1 text-center font-display text-4xl font-semibold text-ink">
-          Cash<span className="text-accent">Flow</span>
-        </h1>
-        <p className="mb-8 text-center text-sm text-slate2">Know where every payday goes.</p>
-        <form onSubmit={submit} className="space-y-4 rounded-xl border border-line bg-surface p-6 shadow-card">
+        <img src={`${import.meta.env.BASE_URL}cashflow-icon.svg`} alt="" width={40} height={40} className="mx-auto mb-4 h-10 w-10" />
+        <h1 className="mb-1 text-center font-display text-3xl font-medium text-ink">CashFlow</h1>
+        <p className="mb-8 text-center text-sm text-slate2">Know where every payday goes</p>
+        <form onSubmit={submit} className="space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-card">
           <Field label="Email">
             <TextInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
           </Field>

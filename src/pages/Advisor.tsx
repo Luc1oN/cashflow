@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { Sparkles, Send, Trash2, Square } from 'lucide-react'
+import { MessageSquareText, Send, Trash2, Square } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
 import { useTable } from '../lib/useTable'
@@ -137,17 +137,17 @@ export default function Advisor() {
   return (
     <div className="animate-rise">
       <PageHeader
-        title="AI Advisor"
+        title="Advisor"
         subtitle="Personalised guidance from your own CashFlow data"
         action={messages.length > 0 ? (
           <Button variant="ghost" onClick={clearConversation} disabled={streaming}>
-            <Trash2 size={16} className="mr-1.5 inline" aria-hidden /> Clear
+            <Trash2 size={16} strokeWidth={1.5} aria-hidden /> Clear
           </Button>
         ) : undefined}
       />
 
       <div className="rounded-lg border border-line bg-mist/60 px-3 py-2 text-xs text-slate2">
-        General information to help you understand your own finances — not regulated financial, investment or tax advice.
+        General information to help you understand your own finances. It is not regulated financial, investment or tax advice.
         Your data is sent securely to Anthropic’s Claude API to generate each reply (it is not used to train models).
       </div>
 
@@ -162,8 +162,8 @@ export default function Advisor() {
           <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
             {messages.length === 0 && historyLoaded && (
               <div className="flex h-full flex-col items-center justify-center text-center">
-                <span className="grid h-12 w-12 place-items-center rounded-xl bg-accent-soft text-accent">
-                  <Sparkles size={24} aria-hidden />
+                <span className="grid h-12 w-12 place-items-center rounded-xl border border-line bg-surface2 text-slate2">
+                  <MessageSquareText size={20} strokeWidth={1.5} aria-hidden />
                 </span>
                 <p className="mt-3 max-w-sm text-sm text-slate2">
                   Ask me anything about your money, or pick a starting point below. I can see your card, bills, income,
@@ -185,8 +185,8 @@ export default function Advisor() {
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
                       </div>
                     ) : (
-                      <span className="inline-flex gap-1 text-slate2">
-                        <span className="animate-pulse">●</span> thinking…
+                      <span className="inline-flex items-center gap-2 text-slate2">
+                        <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" /> Thinking…
                       </span>
                     )}
                   </div>
@@ -206,7 +206,7 @@ export default function Advisor() {
                 key={qa.label}
                 onClick={() => send(qa.prompt, qa.mode)}
                 disabled={streaming}
-                className="rounded-full border border-line px-3 py-1 text-xs font-medium text-slate2 transition-colors hover:border-accent/40 hover:text-ink disabled:opacity-50"
+                className="h-8 rounded-lg border border-line px-3 text-xs font-medium text-slate2 transition-colors duration-150 hover:border-border2 hover:bg-surface2 hover:text-ink disabled:opacity-50"
               >
                 {qa.label}
               </button>
@@ -229,9 +229,9 @@ export default function Advisor() {
               className="max-h-32 min-h-[40px] flex-1 resize-none rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-slate2 focus:border-accent focus:outline-none"
             />
             {streaming ? (
-              <Button variant="ghost" onClick={stop}><Square size={16} className="mr-1 inline" aria-hidden /> Stop</Button>
+              <Button variant="ghost" onClick={stop}><Square size={16} strokeWidth={1.5} aria-hidden /> Stop</Button>
             ) : (
-              <Button type="submit" disabled={!input.trim()}><Send size={16} className="mr-1 inline" aria-hidden /> Send</Button>
+              <Button type="submit" disabled={!input.trim()}><Send size={16} strokeWidth={1.5} aria-hidden /> Send</Button>
             )}
           </form>
         </Card>

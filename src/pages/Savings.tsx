@@ -126,30 +126,20 @@ export default function Savings() {
           {loading ? <p className="text-slate2">Loading…</p> : rows.length === 0 ? (
             <EmptyState message="No savings goals yet. Add one to put money aside automatically each payslip." />
           ) : (
-            <div className="space-y-[18px]">
-              {/* Summary strip */}
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Total saved</p>
-                  <p className="mt-1 font-num text-2xl font-semibold text-ink">{money(totalSaved)}</p>
-                  <p className="text-xs text-slate2">across {active.length} pot{active.length === 1 ? '' : 's'}</p>
-                </Card>
-                <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Per payslip</p>
-                  <p className="mt-1 font-num text-2xl font-semibold text-ink">{money(perPayslipTotal)}</p>
-                </Card>
-                <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Goals on track</p>
-                  <p className="mt-1 font-num text-2xl font-semibold text-pos">{onTrack} / {targetPots.length}</p>
-                </Card>
-              </div>
+            <div className="space-y-4">
+              {/* Summary: one ruled card — rows on a phone, columns from sm up */}
+              <Card className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <Stat label="Total saved" value={money(totalSaved)} sub={`across ${active.length} pot${active.length === 1 ? '' : 's'}`} />
+                <Stat label="Per payslip" value={money(perPayslipTotal)} />
+                <Stat label="Goals on track" value={`${onTrack} of ${targetPots.length}`} valueClass={targetPots.length > 0 && onTrack === targetPots.length ? 'text-pos' : 'text-ink'} />
+              </Card>
 
               {/* Goal grid */}
               <div className="grid gap-4 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
                 {rows.map((g) => {
                   const pr = projections.get(g.id)!
                   return (
-                    <button key={g.id} onClick={() => openDetail(g)} className="lift rounded-[22px] border border-line bg-surface p-5 text-left shadow-card">
+                    <button key={g.id} onClick={() => openDetail(g)} className="rounded-2xl border border-line bg-surface p-5 text-left shadow-card transition-colors duration-150 ease-out hover:border-border2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate font-medium text-ink">{g.name}{!g.is_active && ' (paused)'}</p>
@@ -157,7 +147,7 @@ export default function Savings() {
                         </div>
                         {taxChip(g)}
                       </div>
-                      <p className="mt-3 font-num text-xl font-semibold text-ink">
+                      <p className="mt-3 font-display text-xl font-medium text-ink tabular-nums">
                         {money(pr.start)}
                         {pr.target != null && <span className="text-sm font-normal text-slate2"> / {money(pr.target)}</span>}
                       </p>
@@ -168,7 +158,7 @@ export default function Savings() {
                         {pr.target != null ? (
                           <>
                             <div className="h-1.5 overflow-hidden rounded-full bg-mist">
-                              <div className="grad-accent h-full rounded-full" style={{ width: `${pr.pct ?? 0}%` }} />
+                              <div className="bg-accent h-full rounded-full" style={{ width: `${pr.pct ?? 0}%` }} />
                             </div>
                             <p className="mt-1.5 text-xs text-slate2">
                               {Math.round(pr.pct ?? 0)}% there{pr.reachDate ? ` · ${format(parseISO(pr.reachDate), 'MMM yyyy')}` : ' · not on track'}
@@ -192,39 +182,27 @@ export default function Savings() {
               <ArrowLeft size={16} aria-hidden /> All goals
             </button>
 
-            <div className="space-y-[18px]">
-              {/* KPI cards */}
-              <div className="grid gap-4 sm:grid-cols-3">
-                <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Current balance</p>
-                  <p className="mt-1 font-num text-xl font-semibold text-ink">{money(projection.start)}</p>
-                </Card>
-                <Card className="p-5">
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate2">Per payslip</p>
-                  <p className="mt-1 font-num text-xl font-semibold text-ink">{money(projection.per)}</p>
-                </Card>
-                <Card className="p-5">
-                  {projection.target != null ? (
-                    <>
-                      <p className="text-xs font-medium uppercase tracking-wide text-slate2">On track for</p>
-                      <p className="mt-1 font-num text-xl font-semibold text-ink">{projection.reachDate ? format(parseISO(projection.reachDate), 'd MMM yyyy') : 'Not on track'}</p>
-                      <p className="text-xs text-slate2">{projection.reachDate ? `Target ${money(projection.target)}` : `Add a per-payslip amount to reach ${money(projection.target)}`}</p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-xs font-medium uppercase tracking-wide text-slate2">In 12 months</p>
-                      <p className="mt-1 font-num text-xl font-semibold text-ink">{money(projection.in12)}</p>
-                      <p className="text-xs text-slate2">At {money(projection.per)} per payslip</p>
-                    </>
-                  )}
-                </Card>
-              </div>
+            <div className="space-y-4">
+              {/* KPIs: same ruled card as the overview */}
+              <Card className="grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <Stat label="Current balance" value={money(projection.start)} />
+                <Stat label="Per payslip" value={money(projection.per)} />
+                {projection.target != null ? (
+                  <Stat
+                    label="On track for"
+                    value={projection.reachDate ? format(parseISO(projection.reachDate), 'd MMM yyyy') : 'Not on track'}
+                    sub={projection.reachDate ? `Target ${money(projection.target)}` : `Add a per-payslip amount to reach ${money(projection.target)}`}
+                  />
+                ) : (
+                  <Stat label="In 12 months" value={money(projection.in12)} sub={`At ${money(projection.per)} per payslip`} />
+                )}
+              </Card>
 
               {/* Forecast chart */}
               <Card className="p-6">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-display text-lg font-semibold text-ink">{selected.name} — projected balance</h2>
+                    <h2 className="font-display text-lg font-medium text-ink">{selected.name} — projected balance</h2>
                     {taxChip(selected)}
                     {selected.is_disposable_pot && <Badge tone="good">Disposable pot</Badge>}
                   </div>
@@ -311,6 +289,18 @@ export default function Savings() {
           <Field label="Amount"><TextInput type="number" step="0.01" inputMode="decimal" autoFocus={!isCoarsePointer()} value={lumpAmount} onChange={(e) => setLumpAmount(e.target.value)} required /></Field>
         </EntityForm>
       </Modal>
+    </div>
+  )
+}
+
+function Stat({ label, value, sub, valueClass = 'text-ink' }: { label: string; value: string; sub?: string; valueClass?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block sm:p-5">
+      <p className="text-sm text-slate2">{label}</p>
+      <div className="text-right sm:mt-1 sm:text-left">
+        <p className={`font-display text-xl font-medium tabular-nums sm:text-2xl ${valueClass}`}>{value}</p>
+        {sub && <p className="mt-0.5 text-xs text-slate2">{sub}</p>}
+      </div>
     </div>
   )
 }

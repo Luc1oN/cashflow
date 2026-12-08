@@ -96,7 +96,7 @@ export default function Settings() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card className="space-y-4 p-5">
-          <h2 className="font-display text-lg font-semibold text-ink">Preferences</h2>
+          <h2 className="font-display text-lg font-medium text-ink">Preferences</h2>
           <Field label="Currency">
             <Select
               defaultValue={getCurrency()}
@@ -118,13 +118,18 @@ export default function Settings() {
           <div>
             <span className="mb-1.5 block text-sm font-medium text-ink">Appearance</span>
             <div className="grid grid-cols-2 gap-3">
-              {([['midnight', 'linear-gradient(135deg,#5b8cff,#9d6bff)'], ['daylight', 'linear-gradient(135deg,#3b5bfd,#7c4dff)']] as const).map(([t, swatch]) => (
+              {([['midnight', '#121110', '#2e2c29', '#4aba8e'], ['daylight', '#faf9f7', '#e6e4df', '#0e7b5f']] as const).map(([t, bg, rule, ink]) => (
                 <button
                   key={t}
                   onClick={() => setTheme(t)}
-                  className={`rounded-[14px] border-2 p-3 text-left transition ${theme === t ? 'border-accent' : 'border-line hover:border-border2'}`}
+                  aria-pressed={theme === t}
+                  className={`rounded-xl border p-3 text-left transition-colors duration-150 ${theme === t ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-border2'}`}
                 >
-                  <span className="block h-10 w-full rounded-[10px]" style={{ background: swatch }} />
+                  {/* A tiny ruled page in the theme's own paper and green */}
+                  <span className="flex h-10 w-full flex-col justify-center gap-1.5 rounded-lg border px-3" style={{ background: bg, borderColor: rule }}>
+                    <span className="block h-0.5 w-3/5 rounded-full" style={{ background: ink }} />
+                    <span className="block h-px w-full" style={{ background: rule }} />
+                  </span>
                   <span className="mt-2 block text-sm font-medium capitalize text-ink">{t}</span>
                 </button>
               ))}
@@ -143,7 +148,7 @@ export default function Settings() {
         </Card>
 
         <Card className="space-y-4 p-5">
-          <h2 className="font-display text-lg font-semibold text-ink">Your data</h2>
+          <h2 className="font-display text-lg font-medium text-ink">Your data</h2>
           <div>
             <p className="mb-2 text-sm font-medium text-ink">Export as CSV</p>
             <div className="flex flex-wrap gap-2">
@@ -201,7 +206,7 @@ export default function Settings() {
 
             {importPreview.expenses.length > 0 && (
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate2">Expenses</p>
+                <p className="mb-1 text-sm text-slate2">Expenses</p>
                 <ul className="max-h-40 divide-y divide-line overflow-y-auto rounded-lg border border-line">
                   {importPreview.expenses.slice(0, 20).map((r, i) => (
                     <li key={i} className="flex justify-between gap-2 px-3 py-1.5 text-xs">
@@ -216,7 +221,7 @@ export default function Settings() {
 
             {importPreview.source === 'revolut' && importIncome && importPreview.income.length > 0 && (
               <div>
-                <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate2">Income</p>
+                <p className="mb-1 text-sm text-slate2">Income</p>
                 <ul className="max-h-32 divide-y divide-line overflow-y-auto rounded-lg border border-line">
                   {importPreview.income.slice(0, 10).map((r, i) => (
                     <li key={i} className="flex justify-between gap-2 px-3 py-1.5 text-xs">

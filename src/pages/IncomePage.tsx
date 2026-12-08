@@ -49,7 +49,7 @@ export default function IncomePage() {
             {rows.map((i) => (
               <li key={i.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-pos/15 text-pos">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-pos/15 text-pos">
                     <ArrowUpRight size={18} aria-hidden />
                   </span>
                   <div className="min-w-0">
@@ -62,7 +62,7 @@ export default function IncomePage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="font-num font-semibold text-pos">+{money(Number(i.amount))}</span>
+                  <span className="font-num font-medium text-pos">+{money(Number(i.amount))}</span>
                   <button onClick={() => open(i)} className="text-sm text-slate2 hover:text-ink">Edit</button>
                 </div>
               </li>

@@ -1,30 +1,31 @@
 import { titleCase } from './format'
 
-// Shared category color palette (README) — kept consistent across Spending,
+// Shared category palette — earthy, mid-tone hues that read on both the
+// paper and the dark theme. Kept consistent across Spending,
 // Bills and Planned. Explicit hexes for the named categories; anything else
 // falls back deterministically to the base palette.
-const BASE = ['#5b8cff', '#9d6bff', '#3ddc97', '#ffb454', '#ff6b81', '#7c8aa8']
+const BASE = ['#4f7a9a', '#8a6aa8', '#3f8f6b', '#c48a2c', '#c2564f', '#8a8178']
 
 const EXPLICIT: Record<string, string> = {
-  subscriptions: '#5b8cff',
-  utilities: '#9d6bff',
-  transport: '#3ddc97',
-  health: '#ffb454',
-  insurance: '#ff6b81',
-  other: '#7c8aa8',
-  holiday: '#9d6bff',
-  gift: '#3ddc97',
-  car: '#ffb454',
-  housing: '#5b8cff',
-  food: '#3ddc97',
-  food_drink: '#3ddc97',
-  education: '#9d6bff',
-  shopping: '#5b8cff',
-  entertainment: '#9d6bff',
-  travel: '#5b8cff',
-  bills: '#5b8cff',
-  home: '#ffb454',
-  event: '#ff6b81',
+  subscriptions: '#4f7a9a',
+  utilities: '#8a6aa8',
+  transport: '#3f8f6b',
+  health: '#c48a2c',
+  insurance: '#c2564f',
+  other: '#8a8178',
+  holiday: '#8a6aa8',
+  gift: '#3f8f6b',
+  car: '#c48a2c',
+  housing: '#4f7a9a',
+  food: '#3f8f6b',
+  food_drink: '#3f8f6b',
+  education: '#8a6aa8',
+  shopping: '#4f7a9a',
+  entertainment: '#8a6aa8',
+  travel: '#4f7a9a',
+  bills: '#4f7a9a',
+  home: '#c48a2c',
+  event: '#c2564f',
 }
 
 export function categoryColor(category: string): string {

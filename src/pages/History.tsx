@@ -45,14 +45,14 @@ export default function History() {
       <PageHeader title="Activity" subtitle="What's coming up, then your settlement history" />
 
       {feed.length > 0 && (
-        <Card className="mb-[18px]">
-          <h2 className="px-5 pt-4 font-display text-lg font-semibold text-ink">Upcoming</h2>
+        <Card className="mb-4">
+          <h2 className="px-5 pt-4 font-display text-lg font-medium text-ink">Upcoming</h2>
           <ul className="mt-2 divide-y divide-line">
             {feed.map((e, idx) => (
               <li key={idx} className="flex items-center gap-3 px-5 py-3">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-mist">
-                  <span className="font-num text-sm font-semibold leading-none text-ink">{format(parseISO(e.date), 'd')}</span>
-                  <span className="text-[10px] uppercase leading-tight text-slate2">{format(parseISO(e.date), 'MMM')}</span>
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-mist">
+                  <span className="font-num text-sm font-medium leading-none text-ink">{format(parseISO(e.date), 'd')}</span>
+                  <span className="text-xs leading-tight text-slate2">{format(parseISO(e.date), 'MMM')}</span>
                 </div>
                 <span className={`h-2 w-2 shrink-0 rounded-full ${e.kind === 'income' ? 'bg-pos' : 'bg-neg'}`} aria-hidden />
                 <div className="min-w-0 flex-1">
@@ -66,7 +66,7 @@ export default function History() {
         </Card>
       )}
 
-      <h2 className="mb-2 mt-1 text-sm font-medium uppercase tracking-wide text-slate2">Settlement history</h2>
+      <h2 className="mb-2 mt-1 text-sm font-medium text-slate2">Settlement history</h2>
       {settlements.rows.length === 0 ? (
         <EmptyState message="No settlements yet. Once you settle the day on the dashboard, every applied transaction is recorded here." />
       ) : (
@@ -85,7 +85,7 @@ export default function History() {
                       {' · '}{s.item_count} item{s.item_count === 1 ? '' : 's'}
                     </p>
                   </div>
-                  <span className="font-num text-lg font-semibold">
+                  <span className="font-num text-lg font-medium">
                     <Money value={Number(s.net)} signed />
                   </span>
                 </div>

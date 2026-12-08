@@ -3,9 +3,9 @@ import { aggregateByCategory, categoryColor } from './categories'
 
 describe('categoryColor', () => {
   it('uses the explicit palette for known categories (case-insensitive)', () => {
-    expect(categoryColor('subscriptions')).toBe('#5b8cff')
-    expect(categoryColor('Transport')).toBe('#3ddc97')
-    expect(categoryColor('insurance')).toBe('#ff6b81')
+    expect(categoryColor('subscriptions')).toBe('#4f7a9a')
+    expect(categoryColor('Transport')).toBe('#3f8f6b')
+    expect(categoryColor('insurance')).toBe('#c2564f')
   })
   it('is deterministic for unknown categories', () => {
     expect(categoryColor('mystery')).toBe(categoryColor('mystery'))

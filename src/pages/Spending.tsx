@@ -99,9 +99,9 @@ export default function Spending() {
       />
 
       {(monthSpend.length > 0 || lastMonthTotal > 0) && (
-        <Card className="mb-[18px] p-6">
+        <Card className="mb-4 p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold text-ink">This month at a glance</h2>
+            <h2 className="font-display text-lg font-medium text-ink">This month at a glance</h2>
             {lastMonthTotal > 0 && (
               <p className="text-sm text-slate2">
                 Last month <span className="font-num">{money(lastMonthTotal)}</span>{' · '}
@@ -116,8 +116,8 @@ export default function Spending() {
           ) : (
             <div className="flex flex-col items-center gap-8 sm:flex-row">
               <Donut slices={byCategory} size={220} thickness={26}>
-                <p className="text-[11px] uppercase tracking-wide text-slate2">Per month</p>
-                <p className="font-num text-2xl font-semibold text-ink">{money(monthTotal)}</p>
+                <p className="text-xs text-slate2">Per month</p>
+                <p className="font-display text-2xl font-medium text-ink tabular-nums">{money(monthTotal)}</p>
               </Donut>
               <ul className="w-full flex-1 space-y-3">
                 {byCategory.map((c) => (
@@ -165,7 +165,7 @@ export default function Spending() {
                       </p>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="font-num font-semibold text-ink">−{money(Number(x.amount))}</span>
+                      <span className="font-num font-medium text-ink">−{money(Number(x.amount))}</span>
                       <button onClick={() => openExpense(x)} className="text-sm text-slate2 hover:text-ink">Edit</button>
                     </div>
                   </li>
@@ -177,7 +177,7 @@ export default function Spending() {
 
         <div>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-ink">Budgets</h2>
+            <h2 className="font-display text-lg font-medium text-ink">Budgets</h2>
             <Button variant="ghost" onClick={() => openBudget('new')}>Add budget</Button>
           </div>
           {budgets.rows.length === 0 ? (

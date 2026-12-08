@@ -112,20 +112,21 @@ export function Sparkline({ values, target, color = 'rgb(var(--accent))', height
 export function CreditCardVisual({ name, holder, last4 }: { name: string; holder: string; last4: string }) {
   return (
     <div
-      className="relative aspect-[1.586] w-full overflow-hidden rounded-[18px] p-5 text-white shadow-card"
-      style={{ background: 'linear-gradient(125deg, #1b2440, #3a2a6b 60%, rgb(var(--accent2)))' }}
+      className="relative aspect-[1.586] w-full overflow-hidden rounded-2xl border border-black/10 p-5 text-white shadow-card"
+      style={{ background: 'linear-gradient(135deg, #13684f, #0b4636)' }}
     >
       <div className="flex items-start justify-between">
-        <span className="text-sm font-semibold tracking-wide">{name}</span>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+        <span className="text-sm font-medium">{name}</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeOpacity="0.8" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
           <path d="M8.5 8.5a5 5 0 0 1 0 7" /><path d="M11.5 6a8 8 0 0 1 0 12" /><path d="M14.5 3.5a11 11 0 0 1 0 17" />
         </svg>
       </div>
       <div className="mt-3 h-7 w-10 rounded-md" style={{ background: 'linear-gradient(135deg, #f6dd86, #c6a23a)' }} />
       <p className="mt-4 font-num text-lg tracking-[0.22em]">•••• •••• •••• {last4}</p>
       <div className="mt-3 flex items-end justify-between">
-        <span className="text-xs uppercase tracking-wide text-white/85">{holder}</span>
-        <span className="font-display text-xl font-bold italic">VISA</span>
+        <span className="text-xs uppercase tracking-wider text-white/80">{holder}</span>
+        {/* Card-network logotype, not emphasis */}
+        <span className="font-display text-xl font-semibold italic">VISA</span>
       </div>
     </div>
   )

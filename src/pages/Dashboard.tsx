@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { differenceInCalendarDays, format, parseISO, startOfMonth } from 'date-fns'
@@ -6,8 +6,8 @@ import {
   Area, AreaChart, CartesianGrid, Line, ReferenceDot, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts'
-import { Pencil } from 'lucide-react'
-import { isCoarsePointer, useCountUp, useMounted } from '../lib/anim'
+import { Check, CheckCircle2, Circle, Pencil, X } from 'lucide-react'
+import { isCoarsePointer, useCountUp } from '../lib/anim'
 import { aggregateByCategory } from '../lib/categories'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../contexts/AuthContext'
@@ -107,7 +107,6 @@ export default function Dashboard() {
   const availRef = useCountUp<HTMLParagraphElement>(heroValue, money)
   const netRef = useCountUp<HTMLParagraphElement>(nw.net, money)
   const spendRef = useCountUp<HTMLParagraphElement>(monthTotal, money)
-  const mounted = useMounted()
   const spendingByCat = useMemo(
     () => aggregateByCategory(monthSpend, (e) => e.category, (e) => Number(e.amount)).slice(0, 4),
     [monthSpend],
@@ -192,20 +191,22 @@ export default function Dashboard() {
   const showOnboarding = !profile?.onboarding_dismissed && (accounts.rows.length === 0 || income.rows.length === 0 || bills.rows.length === 0)
 
   const low = forecast.lowestAvailable
-  const lowTone = low.available < 0 ? 'text-claret' : low.available < 200 ? 'text-amber2' : 'text-ink'
+  const lowTone = low.available < 0 ? 'text-neg' : low.available < 200 ? 'text-warn' : 'text-ink'
+
+  const lastDay = forecast.days[forecast.days.length - 1]?.date
 
   return (
     <div className="animate-rise">
       <PageHeader
-        title="Dashboard"
+        title={format(new Date(), 'EEEE d MMMM')}
         subtitle={
           profile?.last_settled_date
-            ? `Last settled ${format(parseISO(profile.last_settled_date), 'd MMM')}${daysSinceSettle && daysSinceSettle > 3 ? ` — ${daysSinceSettle} days ago` : ''}`
-            : 'Your cashflow at a glance'
+            ? `Last settled ${format(parseISO(profile.last_settled_date), 'd MMM')}${daysSinceSettle && daysSinceSettle > 3 ? ` · ${daysSinceSettle} days ago` : ''}`
+            : 'Not settled yet'
         }
         action={
           <Button variant={settledToday ? 'ghost' : 'primary'} onClick={openSettle} disabled={settledToday}>
-            {settledToday ? 'Settled today ✓' : 'Settle the day'}
+            {settledToday ? <><Check size={16} strokeWidth={1.5} aria-hidden /> Settled today</> : 'Settle the day'}
           </Button>
         }
       />
@@ -222,69 +223,63 @@ export default function Dashboard() {
         />
       )}
 
-      {/* Gradient hero */}
-      <div className="grad-accent relative mb-[18px] overflow-hidden rounded-[26px] p-6 text-white shadow-card sm:p-7">
-        <div aria-hidden className="blob1 pointer-events-none absolute -left-12 -top-20 h-72 w-72 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,.28), transparent 60%)' }} />
-        <div aria-hidden className="blob2 pointer-events-none absolute -bottom-24 right-2 h-80 w-80 rounded-full" style={{ background: 'radial-gradient(circle, rgba(157,107,255,.5), transparent 60%)' }} />
-        <div aria-hidden className="pointer-events-none absolute right-0 top-0 h-44 w-44" style={{ background: 'radial-gradient(circle at top right, rgba(255,255,255,.22), transparent 60%)' }} />
-
-        <div className="relative flex flex-col gap-7 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-[260px]">
+      {/* Position: the figure, the limit bar, and a ruled list of the month */}
+      <Card className="mb-6 p-6">
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="min-w-0">
             {card ? (
               <>
-                <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-white/80">
-                  <span className="h-1.5 w-1.5 rounded-full bg-white" /> Available credit · {card.name}
-                </p>
-                <p ref={availRef} className="mt-2 font-num text-[clamp(40px,8vw,54px)] font-semibold leading-none tracking-tight">{money(heroValue)}</p>
-                <p className="mt-2 text-sm text-white/85">
-                  of {money(forecast.limit)} limit · {money(Number(card.balance))} owed
-                  <button onClick={openEditBalance} aria-label="Edit card balance" title="Edit balance" className="ml-1.5 align-middle text-white/70 hover:text-white">
-                    <Pencil size={14} aria-hidden className="inline" />
+                <p className="text-sm text-slate2">Available credit on {card.name}</p>
+                <p ref={availRef} className={`mt-2 font-display text-5xl font-medium leading-none tabular-nums ${heroValue < 0 ? 'text-neg' : 'text-ink'}`}>{money(heroValue)}</p>
+                <p className="mt-3 flex flex-wrap items-center gap-x-1 text-sm text-slate2">
+                  <span>of <span className="font-num tabular-nums text-ink">{money(forecast.limit)}</span> limit · <span className="font-num tabular-nums text-ink">{money(Number(card.balance))}</span> owed</span>
+                  <button onClick={openEditBalance} aria-label="Edit card balance" title="Edit balance" className="grid h-7 w-7 place-items-center rounded-md text-muted transition-colors duration-150 hover:bg-surface2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <Pencil size={14} strokeWidth={1.5} aria-hidden />
                   </button>
                 </p>
-                <div className="mt-4 h-2.5 w-full max-w-sm overflow-hidden rounded-full bg-white/25">
-                  <div className="h-full rounded-full bg-white transition-[width] duration-1000 ease-out" style={{ width: mounted ? `${Math.min(pctUsed, 100)}%` : '0%' }} />
+                <div className="mt-5 h-2 w-full max-w-md overflow-hidden rounded-full bg-mist" role="img" aria-label={`${Math.round(pctUsed)}% of limit used`}>
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(100 - Math.min(pctUsed, 100), 0)}%` }} />
                 </div>
-                <p className="mt-1.5 text-xs text-white/80">{Math.round(pctUsed)}% of your limit used</p>
-                <div className="mt-5 flex flex-wrap gap-2">
-                  <button onClick={openSettle} disabled={settledToday} className="rounded-[12px] bg-white/15 px-3.5 py-2 text-sm font-medium backdrop-blur-md transition hover:bg-white/25 disabled:opacity-60">
-                    {settledToday ? 'Settled today ✓' : 'Settle the day'}
-                  </button>
-                  <Link to="/accounts" className="rounded-[12px] bg-white/15 px-3.5 py-2 text-sm font-medium backdrop-blur-md transition hover:bg-white/25">Move money</Link>
-                  <button onClick={() => setScenarioOpen(true)} className="rounded-[12px] bg-white/15 px-3.5 py-2 text-sm font-medium backdrop-blur-md transition hover:bg-white/25">Test scenario</button>
-                </div>
+                <p className="mt-2 text-xs text-slate2">{Math.round(pctUsed)}% of your limit used</p>
+                <Link to="/accounts" className="mt-6 inline-flex h-9 items-center rounded-lg border border-line px-4 text-sm font-medium text-ink transition-colors duration-150 hover:bg-surface2">Move money</Link>
               </>
             ) : (
               <>
-                <p className="text-xs font-medium uppercase tracking-wide text-white/80">Cash position</p>
-                <p ref={availRef} className="mt-2 font-num text-[clamp(40px,8vw,54px)] font-semibold leading-none">{money(heroValue)}</p>
-                <p className="mt-2 max-w-sm text-sm text-white/85">Add a credit card on the <Link to="/accounts" className="font-semibold underline">Accounts page</Link> to track it as your hub.</p>
+                <p className="text-sm text-slate2">Cash position</p>
+                <p ref={availRef} className="mt-2 font-display text-5xl font-medium leading-none tabular-nums text-ink">{money(heroValue)}</p>
+                <p className="mt-3 max-w-sm text-sm text-slate2">Add a credit card on the <Link to="/accounts" className="font-medium text-accent-strong underline underline-offset-2">Accounts page</Link> to track it as your hub</p>
               </>
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:w-[340px] lg:grid-cols-1">
-            <GlassTile label="Monthly income" value={`+${money(monthlyIncome)}`} />
-            <GlassTile label="Monthly bills" value={money(monthlyBills)} />
-            <GlassTile label={`${activeHorizon}-day low point`} value={money(low.available)} sub={`${format(parseISO(low.date), 'd MMM')}${low.available < 0 ? ' · over limit' : ''}`} />
-          </div>
+          <dl className="divide-y divide-line self-start border-t border-line text-sm lg:border-l lg:border-t-0 lg:pl-8">
+            <LedgerRow label="Monthly income" value={`+${money(monthlyIncome)}`} />
+            <LedgerRow label="Monthly bills" value={money(monthlyBills)} />
+            <LedgerRow
+              label={<><LowPointMark />{activeHorizon}-day low point</>}
+              value={money(low.available)}
+              valueClass={lowTone}
+              sub={`${format(parseISO(low.date), 'EEE d MMM')}${low.available < 0 ? ' · over limit' : ''}`}
+            />
+          </dl>
         </div>
-      </div>
+      </Card>
 
-      {/* Forecast */}
-      <Card className="mb-6 p-5">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg font-semibold text-ink">Available credit forecast</h2>
+      {/* Forecast — the showpiece */}
+      <Card className="mb-6 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-medium text-ink">Available credit forecast</h2>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" onClick={() => setScenarioOpen(true)}>
-              {scenario.length > 0 ? `Scenario (${scenario.length})` : 'Test a scenario'}
+              {scenario.length > 0 ? <>Scenario <span className="font-num text-slate2">{scenario.length}</span></> : 'Test a scenario'}
             </Button>
-            <div className="flex gap-1">
+            <div role="group" aria-label="Forecast horizon" className="inline-flex h-9 items-center rounded-lg border border-line bg-surface2 p-0.5">
               {HORIZONS.map((h) => (
                 <button
                   key={h}
                   onClick={() => setHorizon(h)}
-                  className={`rounded-lg px-3 py-1 text-xs font-medium ${activeHorizon === h ? 'bg-accent text-on-accent' : 'bg-mist text-slate2 hover:text-ink'}`}
+                  aria-pressed={activeHorizon === h}
+                  className={`h-full rounded-md border px-3 font-num text-xs transition-colors duration-150 ease-out focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${activeHorizon === h ? 'border-line bg-surface text-ink shadow-card' : 'border-transparent text-slate2 hover:text-ink'}`}
                 >
                   {h}d
                 </button>
@@ -292,109 +287,115 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-        <p className="mb-4 text-sm text-slate2">
+        <p className="mt-2 max-w-2xl text-sm text-slate2">
           {!hasData
-            ? 'Add your card, salary and bills to bring the forecast to life.'
+            ? 'Add your card, salary and bills to see the forecast'
             : forecast.firstOverLimit
-              ? <>You'd go <span className="font-medium text-claret">over your {money(forecast.limit)} limit on {format(parseISO(forecast.firstOverLimit), 'EEEE d MMM')}</span> — move a planned expense or trim a bill.</>
-              : <>You stay within your limit through {format(parseISO(forecast.days[forecast.days.length - 1].date), 'd MMM')}. Tightest day is {format(parseISO(low.date), 'd MMM')} with {money(low.available)} free.</>}
+              ? <>You'd go <span className="font-medium text-neg">over your {money(forecast.limit)} limit on {format(parseISO(forecast.firstOverLimit), 'EEEE d MMM')}</span>. Move a planned expense or trim a bill.</>
+              : <>You stay within your limit through {lastDay ? format(parseISO(lastDay), 'd MMM') : '—'}. Tightest day is <span className="whitespace-nowrap text-ink"><LowPointMark className="mx-1 align-[-1px]" />{format(parseISO(low.date), 'd MMM')}</span> with <span className="font-num tabular-nums text-ink">{money(low.available)}</span> free.</>}
         </p>
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate2">
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: colors.moss }} /> Available credit</span>
-          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: colors.violet }} /> Vault (surplus)</span>
-          {forecast.limit > 0 && (
-            <span className="flex items-center gap-1.5"><span className="inline-block h-0 w-4 border-t-2 border-dashed align-middle" style={{ borderColor: colors.amber }} /> CC limit ({money(forecast.limit)})</span>
-          )}
-          {scenarioForecast && (
-            <span className="flex items-center gap-1.5"><span className="inline-block h-0 w-4 border-t-2 border-dashed align-middle" style={{ borderColor: colors.mossdeep }} /> Scenario</span>
-          )}
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate2">
+          <LegendSwatch color={colors.accent}>Available credit</LegendSwatch>
+          <LegendSwatch color={colors.vault}>Vault (surplus)</LegendSwatch>
+          {forecast.limit > 0 && <LegendSwatch color={colors.slate} dashed>Limit {money(forecast.limit)}</LegendSwatch>}
+          {scenarioForecast && <LegendSwatch color={colors.ink} dashed>Scenario</LegendSwatch>}
+          <span className="flex items-center gap-2"><LowPointMark />Low point</span>
         </div>
-        <div className="h-72">
+        <div className="mt-3 h-80">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+            <AreaChart data={chartData} margin={{ top: 20, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="availFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={colors.moss} stopOpacity={0.25} />
-                  <stop offset="100%" stopColor={colors.moss} stopOpacity={0.02} />
+                  <stop offset="0%" stopColor={colors.accent} stopOpacity={0.14} />
+                  <stop offset="100%" stopColor={colors.accent} stopOpacity={0} />
                 </linearGradient>
                 <linearGradient id="vaultFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={colors.violet} stopOpacity={0.22} />
-                  <stop offset="100%" stopColor={colors.violet} stopOpacity={0.02} />
+                  <stop offset="0%" stopColor={colors.vault} stopOpacity={0.1} />
+                  <stop offset="100%" stopColor={colors.vault} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke={colors.line} strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="date" tickFormatter={(d: string) => format(parseISO(d), 'd MMM')} tick={{ fontSize: 11, fill: colors.slate }} tickLine={false} axisLine={{ stroke: colors.line }} minTickGap={48} />
-              <YAxis tickFormatter={(v: number) => moneyShort(v)} tick={{ fontSize: 11, fill: colors.slate, fontFamily: 'Geist Mono' }} tickLine={false} axisLine={false} width={76} />
-              <Tooltip cursor={{ stroke: colors.line }} content={<ForecastTooltip />} />
-              <ReferenceLine y={0} stroke={colors.claret} strokeDasharray="4 4" label={{ value: 'Over limit', position: 'insideBottomRight', fontSize: 10, fill: colors.claret }} />
+              <CartesianGrid stroke={colors.grid} vertical={false} />
+              <XAxis dataKey="date" tickFormatter={(d: string) => format(parseISO(d), 'd MMM')} tick={{ fontSize: 12, fill: colors.slate }} tickLine={false} axisLine={{ stroke: colors.line }} minTickGap={48} dy={4} />
+              <YAxis tickFormatter={(v: number) => moneyShort(v)} tick={{ fontSize: 12, fill: colors.slate, fontFamily: 'Geist Mono' }} tickLine={false} axisLine={false} width={80} />
+              <Tooltip cursor={{ stroke: colors.line }} content={<ForecastTooltip lowDate={low.date} />} />
+              <ReferenceLine y={0} stroke={colors.claret} strokeDasharray="4 4" label={{ value: 'Over limit', position: 'insideBottomRight', fontSize: 11, fill: colors.claret }} />
               {forecast.limit > 0 && (
-                <ReferenceLine y={forecast.limit} stroke={colors.amber} strokeDasharray="5 4" label={{ value: `CC limit ${moneyShort(forecast.limit)}`, position: 'insideTopRight', fontSize: 10, fill: colors.amber }} />
+                <ReferenceLine y={forecast.limit} stroke={colors.slate} strokeDasharray="4 4" />
               )}
-              <Area type="monotone" dataKey="available" name="Available credit" stroke={colors.moss} strokeWidth={2} fill="url(#availFill)" />
-              <Area type="monotone" dataKey="vault" name="Vault" stroke={colors.violet} strokeWidth={2} fill="url(#vaultFill)" dot={false} />
+              <Area type="monotone" dataKey="vault" name="Vault" stroke={colors.vault} strokeWidth={1.5} fill="url(#vaultFill)" dot={false} activeDot={{ r: 3, strokeWidth: 0 }} />
+              <Area type="monotone" dataKey="available" name="Available credit" stroke={colors.accent} strokeWidth={2} fill="url(#availFill)" activeDot={{ r: 4, strokeWidth: 2, stroke: colors.surface }} />
               {scenarioForecast && (
-                <Line type="monotone" dataKey="scenarioAvailable" name="Scenario" stroke={colors.mossdeep} strokeWidth={2} strokeDasharray="6 4" dot={false} />
+                <Line type="monotone" dataKey="scenarioAvailable" name="Scenario" stroke={colors.ink} strokeWidth={1.5} strokeDasharray="6 4" dot={false} />
               )}
-              <ReferenceDot x={low.date} y={low.available} r={4} fill={colors.amber} stroke="rgb(var(--surface))" strokeWidth={2} />
+              <ReferenceDot
+                x={low.date} y={low.available} r={5} fill={colors.surface} stroke={colors.amber} strokeWidth={2}
+                label={{ value: format(parseISO(low.date), 'd MMM'), position: 'bottom', offset: 10, fontSize: 11, fill: colors.amber, fontFamily: 'Geist Mono' }}
+              />
             </AreaChart>
           </ResponsiveContainer>
         </div>
         {scenarioForecast && (
-          <p className="mt-3 text-xs text-slate2">
-            Dashed line shows your scenario: lowest available becomes{' '}
-            <span className={`font-num font-medium ${scenarioForecast.lowestAvailable.available < 0 ? 'text-claret' : 'text-ink'}`}>{money(scenarioForecast.lowestAvailable.available)}</span>
+          <p className="mt-4 text-sm text-slate2">
+            With the scenario, the lowest point becomes{' '}
+            <span className={`font-num tabular-nums ${scenarioForecast.lowestAvailable.available < 0 ? 'text-neg' : 'text-ink'}`}>{money(scenarioForecast.lowestAvailable.available)}</span>
             {scenarioForecast.firstOverLimit && <> and you'd go over limit on {format(parseISO(scenarioForecast.firstOverLimit), 'd MMM')}</>}.
           </p>
         )}
       </Card>
 
       {/* Net worth + Spending this month */}
-      <div className="grid gap-[18px] lg:grid-cols-[1.25fr_1fr]">
-        <Card className="lift p-6">
-          <h2 className="font-display text-lg font-semibold text-ink">Net worth</h2>
-          <p ref={netRef} className={`mt-1 font-num text-4xl font-semibold tracking-tight ${nw.net < 0 ? 'text-neg' : 'text-ink'}`}>{money(nw.net)}</p>
-          <p className="mt-1 text-xs text-slate2">Everything you own minus everything you owe</p>
-          <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-pos">Assets {money(nw.assets)}</p>
-              <p className="mt-1 text-slate2">Cash <span className="font-num text-ink">{money(nw.cashAssets)}</span></p>
-              <p className="text-slate2">Savings <span className="font-num text-ink">{money(nw.savingsAssets)}</span></p>
-            </div>
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wide text-neg">Debts {money(nw.debts)}</p>
-              <p className="mt-1 text-slate2">Credit card <span className="font-num text-ink">{money(nw.cardDebt)}</span></p>
-              <p className="text-slate2">Loans <span className="font-num text-ink">{money(nw.loanDebt)}</span></p>
-            </div>
+      <div className="grid gap-6 lg:grid-cols-[1.25fr_1fr]">
+        <Card className="p-6">
+          <h2 className="font-display text-lg font-medium text-ink">Net worth</h2>
+          <p ref={netRef} className={`mt-2 font-display text-3xl font-medium tabular-nums ${nw.net < 0 ? 'text-neg' : 'text-ink'}`}>{money(nw.net)}</p>
+          <p className="mt-1 text-sm text-slate2">Everything you own minus everything you owe</p>
+          <div className="mt-6 grid gap-6 text-sm sm:grid-cols-2">
+            <dl>
+              <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
+                <dt className="flex items-center gap-2 font-medium text-ink"><span className="h-2 w-2 rounded-full bg-pos" aria-hidden />Assets</dt>
+                <dd className="font-num tabular-nums text-ink">{money(nw.assets)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 pt-2"><dt className="text-slate2">Cash</dt><dd className="font-num tabular-nums text-ink">{money(nw.cashAssets)}</dd></div>
+              <div className="flex justify-between gap-4 pt-1"><dt className="text-slate2">Savings</dt><dd className="font-num tabular-nums text-ink">{money(nw.savingsAssets)}</dd></div>
+            </dl>
+            <dl>
+              <div className="flex items-center justify-between gap-4 border-b border-line pb-2">
+                <dt className="flex items-center gap-2 font-medium text-ink"><span className="h-2 w-2 rounded-full bg-neg" aria-hidden />Debts</dt>
+                <dd className="font-num tabular-nums text-ink">{money(nw.debts)}</dd>
+              </div>
+              <div className="flex justify-between gap-4 pt-2"><dt className="text-slate2">Credit card</dt><dd className="font-num tabular-nums text-ink">{money(nw.cardDebt)}</dd></div>
+              <div className="flex justify-between gap-4 pt-1"><dt className="text-slate2">Loans</dt><dd className="font-num tabular-nums text-ink">{money(nw.loanDebt)}</dd></div>
+            </dl>
           </div>
-          <div className="mt-4 flex h-3 overflow-hidden rounded-full bg-mist" title="Assets vs debts">
+          <div className="mt-6 flex h-2 gap-0.5 overflow-hidden rounded-full bg-mist" role="img" aria-label="Assets against debts">
             {nw.assets + nw.debts > 0 && (
               <>
-                <div className="h-full bg-pos transition-[width] duration-700" style={{ width: mounted ? `${(nw.assets / (nw.assets + nw.debts)) * 100}%` : '0%' }} />
-                <div className="h-full bg-neg" style={{ width: `${(nw.debts / (nw.assets + nw.debts)) * 100}%` }} />
+                <div className="h-full bg-pos" style={{ width: `${(nw.assets / (nw.assets + nw.debts)) * 100}%` }} />
+                <div className="h-full flex-1 bg-neg" />
               </>
             )}
           </div>
-          <p className="mt-2 text-xs text-slate2">Assets cover {nw.debts > 0 ? ((nw.assets / nw.debts) * 100).toFixed(1) : '100'}% of what you owe</p>
+          <p className="mt-2 text-xs text-slate2">Assets cover <span className="font-num tabular-nums">{nw.debts > 0 ? ((nw.assets / nw.debts) * 100).toFixed(1) : '100'}%</span> of what you owe</p>
         </Card>
 
-        <Card className="lift p-6">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-ink">Spending this month</h2>
-            <Link to="/spending" className="text-xs font-medium text-accent-strong hover:underline">View all</Link>
+        <Card className="p-6">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="font-display text-lg font-medium text-ink">Spending this month</h2>
+            <Link to="/spending" className="text-sm font-medium text-accent-strong hover:underline">View all</Link>
           </div>
-          <p ref={spendRef} className="font-num text-3xl font-semibold text-ink">{money(monthTotal)}</p>
+          <p ref={spendRef} className="mt-2 font-display text-3xl font-medium tabular-nums text-ink">{money(monthTotal)}</p>
           {spendingByCat.length === 0 ? (
-            <p className="mt-3 text-sm text-slate2">Nothing logged yet this month.</p>
+            <p className="mt-4 text-sm text-slate2">Nothing logged yet this month</p>
           ) : (
-            <ul className="mt-4 space-y-2.5">
+            <ul className="mt-6 space-y-4">
               {spendingByCat.map((c) => (
                 <li key={c.key} className="text-sm">
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="flex items-center gap-2 text-slate2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} />{c.label}</span>
-                    <span className="font-num text-ink">{money(c.amount)}</span>
+                  <div className="mb-2 flex items-center justify-between gap-4">
+                    <span className="flex items-center gap-2 text-text2"><span className="h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden />{c.label}</span>
+                    <span className="font-num tabular-nums text-ink">{money(c.amount)}</span>
                   </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-mist">
-                    <div className="h-full rounded-full transition-[width] duration-700" style={{ width: mounted ? `${Math.max((c.amount / (spendingByCat[0]?.amount || 1)) * 100, 6)}%` : '0%', background: c.color }} />
+                  <div className="h-1 overflow-hidden rounded-full bg-mist">
+                    <div className="h-full rounded-full" style={{ width: `${Math.max((c.amount / (spendingByCat[0]?.amount || 1)) * 100, 4)}%`, background: c.color }} />
                   </div>
                 </li>
               ))}
@@ -406,7 +407,7 @@ export default function Dashboard() {
       {/* Scenario modal */}
       <Modal title="Test a scenario" open={scenarioOpen} onClose={() => setScenarioOpen(false)}>
         <div className="space-y-4 text-sm">
-          <p className="text-slate2">Add hypothetical money events and watch the dashed line on the forecast — nothing is saved unless you choose to.</p>
+          <p className="text-slate2">Add hypothetical money events and watch the dashed line on the forecast. Nothing is saved unless you choose to.</p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="What"><TextInput value={scenarioForm.name} onChange={(e) => setScenarioForm({ ...scenarioForm, name: e.target.value })} placeholder="New sofa" /></Field>
             <Field label="Amount"><TextInput type="number" step="0.01" min="0" value={scenarioForm.amount} onChange={(e) => setScenarioForm({ ...scenarioForm, amount: e.target.value })} /></Field>
@@ -429,9 +430,11 @@ export default function Dashboard() {
                   <span className="flex items-center gap-3">
                     <Money value={item.direction === 'out' ? -item.amount : item.amount} signed />
                     {item.direction === 'out' && (
-                      <button onClick={() => saveScenarioAsPlanned(item)} className="text-xs font-medium text-accent hover:underline">Save as planned</button>
+                      <button onClick={() => saveScenarioAsPlanned(item)} className="text-xs font-medium text-accent-strong hover:underline">Save as planned</button>
                     )}
-                    <button onClick={() => setScenario((s) => s.filter((x) => x.id !== item.id))} aria-label={`Remove ${item.name}`} className="text-slate2 hover:text-claret">✕</button>
+                    <button onClick={() => setScenario((s) => s.filter((x) => x.id !== item.id))} aria-label={`Remove ${item.name}`} className="grid h-7 w-7 place-items-center rounded-md text-slate2 transition-colors duration-150 hover:bg-mist hover:text-neg">
+                      <X size={14} strokeWidth={1.5} aria-hidden />
+                    </button>
                   </span>
                 </li>
               ))}
@@ -496,7 +499,7 @@ export default function Dashboard() {
                   <Money value={settlePlan.net} signed />
                 </div>
                 {!settlePlan.account && (
-                  <p className="text-amber2">No account to apply this to — add a current account (or mark one as primary) first. Recurring dates will still roll forward.</p>
+                  <p className="text-amber2">No account to apply this to. Add a current account, or mark one as primary, first. Recurring dates will still roll forward.</p>
                 )}
                 <p className="text-xs text-slate2">Everything is recorded in your transaction history and applies in a single, all-or-nothing step.</p>
               </>
@@ -516,7 +519,8 @@ export default function Dashboard() {
 // Custom forecast tooltip: shows the running available credit plus a breakdown
 // of exactly what happens on the hovered day (salary in, bills/planned out, …),
 // so peaks and troughs are self-explanatory.
-function ForecastTooltip({ active, payload }: {
+function ForecastTooltip({ active, payload, lowDate }: {
+  lowDate?: string
   active?: boolean
   payload?: Array<{ payload: ForecastDay & { scenarioAvailable?: number } }>
 }) {
@@ -526,28 +530,31 @@ function ForecastTooltip({ active, payload }: {
   const net = events.reduce((s, e) => s + e.amount, 0)
   const vault = day.vault ?? 0
   return (
-    <div className="min-w-[210px] max-w-[290px] rounded-lg border border-line bg-surface p-3 text-xs shadow-card">
-      <p className="mb-1.5 font-medium text-ink">{format(parseISO(day.date), 'EEEE d MMM yyyy')}</p>
+    <div className="w-64 rounded-xl border border-line bg-surface p-3 text-xs shadow-card">
+      <p className="mb-2 flex items-center gap-2 font-medium text-ink">
+        {day.date === lowDate && <LowPointMark />}
+        {format(parseISO(day.date), 'EEEE d MMM yyyy')}
+      </p>
       <div className="flex items-center justify-between gap-4">
         <span className="text-slate2">Available credit</span>
-        <span className="font-num font-semibold text-ink">{money(day.available)}</span>
+        <span className="font-num font-medium tabular-nums text-ink">{money(day.available)}</span>
       </div>
       {vault > 0 && (
         <>
           <div className="flex items-center justify-between gap-4">
             <span className="text-slate2">Vault (surplus)</span>
-            <span className="font-num font-semibold text-violet">{money(vault)}</span>
+            <span className="font-num font-medium tabular-nums text-vault">{money(vault)}</span>
           </div>
           <div className="mt-1 flex items-center justify-between gap-4 border-t border-line pt-1">
             <span className="text-slate2">Net position</span>
-            <span className="font-num font-semibold text-ink">{money(day.available + vault)}</span>
+            <span className="font-num font-medium tabular-nums text-ink">{money(day.available + vault)}</span>
           </div>
         </>
       )}
       {typeof day.scenarioAvailable === 'number' && (
         <div className="flex items-center justify-between gap-4">
-          <span className="text-amber2">With scenario</span>
-          <span className="font-num text-amber2">{money(day.scenarioAvailable)}</span>
+          <span className="text-slate2">With scenario</span>
+          <span className="font-num tabular-nums text-ink">{money(day.scenarioAvailable)}</span>
         </div>
       )}
       {events.length > 0 ? (
@@ -570,13 +577,29 @@ function ForecastTooltip({ active, payload }: {
   )
 }
 
-function GlassTile({ label, value, sub }: { label: string; value: string; sub?: string }) {
+/** Signature: the tightest day is always marked with this amber ring. */
+function LowPointMark({ className = '' }: { className?: string }) {
+  return <span aria-hidden className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full border-2 border-warn ${className}`} />
+}
+
+function LedgerRow({ label, value, sub, valueClass = 'text-ink' }: { label: ReactNode; value: string; sub?: string; valueClass?: string }) {
   return (
-    <div className="rounded-[14px] border border-white/15 bg-white/10 px-4 py-3 backdrop-blur-md">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-white/75">{label}</p>
-      <p className="mt-0.5 font-num text-lg font-semibold text-white">{value}</p>
-      {sub && <p className="mt-0.5 text-[11px] text-white/70">{sub}</p>}
+    <div className="flex items-baseline justify-between gap-4 py-3">
+      <dt className="flex items-center gap-2 text-slate2">{label}</dt>
+      <dd className="text-right">
+        <span className={`font-num tabular-nums ${valueClass}`}>{value}</span>
+        {sub && <span className="mt-0.5 block text-xs text-slate2">{sub}</span>}
+      </dd>
     </div>
+  )
+}
+
+function LegendSwatch({ color, dashed = false, children }: { color: string; dashed?: boolean; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span aria-hidden className="inline-block w-4 border-t-2" style={{ borderColor: color, borderStyle: dashed ? 'dashed' : 'solid' }} />
+      {children}
+    </span>
   )
 }
 
@@ -588,20 +611,22 @@ function OnboardingChecklist({ accounts, income, bills, onDismiss }: { accounts:
   ]
   const doneCount = steps.filter((s) => s.done).length
   return (
-    <Card className="mb-6 border-accent/30 p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="font-display text-lg font-semibold text-ink">Get set up — {doneCount} of {steps.length} done</h2>
-        <button onClick={onDismiss} className="text-xs text-slate2 hover:text-ink">Dismiss</button>
+    <Card className="mb-6 p-6">
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <h2 className="font-display text-lg font-medium text-ink">Get set up <span className="font-num text-sm text-slate2">{doneCount} of {steps.length} done</span></h2>
+        <button onClick={onDismiss} className="text-sm text-slate2 hover:text-ink">Dismiss</button>
       </div>
       <ol className="grid gap-3 sm:grid-cols-3">
         {steps.map((s) => (
           <li key={s.to}>
-            <Link to={s.to} className={`block rounded-lg border p-3 transition-colors ${s.done ? 'border-accent/30 bg-accent-soft/40' : 'border-line hover:border-accent/40'}`}>
+            <Link to={s.to} className={`block rounded-xl border p-4 transition-colors duration-150 ${s.done ? 'border-line bg-surface2' : 'border-line hover:border-border2 hover:bg-surface2'}`}>
               <p className="flex items-center gap-2 text-sm font-medium text-ink">
-                <span aria-hidden className={s.done ? 'text-mossdeep' : 'text-slate2'}>{s.done ? '✓' : '○'}</span>
+                {s.done
+                  ? <CheckCircle2 size={16} strokeWidth={1.5} className="shrink-0 text-accent" aria-label="Done" />
+                  : <Circle size={16} strokeWidth={1.5} className="shrink-0 text-muted" aria-label="To do" />}
                 {s.label}
               </p>
-              <p className="mt-1 text-xs text-slate2">{s.hint}</p>
+              <p className="mt-1 pl-6 text-xs text-slate2">{s.hint}</p>
             </Link>
           </li>
         ))}

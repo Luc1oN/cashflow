@@ -15,14 +15,22 @@ function readStored(): Theme {
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(readStored)
+  const [theme, setThemeState] = useState<Theme>(() => {
+    const t = readStored()
+    document.documentElement.setAttribute('data-theme', t)
+    return t
+  })
 
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    localStorage.setItem(STORAGE_KEY, theme)
-  }, [theme])
+  // Apply the attribute before React re-renders, so useChartColors (memoised on
+  // theme, read during render) picks up the new theme's values, not the old one.
+  const setTheme = (t: Theme) => {
+    document.documentElement.setAttribute('data-theme', t)
+    setThemeState(t)
+  }
 
-  const toggle = () => setTheme((t) => (t === 'midnight' ? 'daylight' : 'midnight'))
+  useEffect(() => { localStorage.setItem(STORAGE_KEY, theme) }, [theme])
+
+  const toggle = () => setTheme(theme === 'midnight' ? 'daylight' : 'midnight')
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme, toggle }}>
@@ -47,13 +55,17 @@ export function useChartColors() {
       mossdeep: get('--pos'),
       pos: get('--pos'),
       accent: get('--accent'),
-      accent2: get('--accent2'),
+      accent2: get('--vault'),
+      vault: get('--vault'),
       amber: get('--warn'),
       claret: get('--neg'),
-      violet: get('--accent2'),
+      violet: get('--vault'),
       grid: get('--grid'),
       line: get('--border'),
       slate: get('--muted'),
+      ink: get('--text'),
+      text2: get('--text2'),
+      surface: get('--surface'),
     }
   }, [theme])
 }

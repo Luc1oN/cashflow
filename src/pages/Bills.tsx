@@ -65,11 +65,11 @@ export default function Bills() {
       {loading ? <p className="text-slate2">Loading…</p> : rows.length === 0 ? (
         <EmptyState message="No bills yet. Add rent, utilities, and subscriptions so the forecast can subtract them." />
       ) : (
-        <div className="space-y-[18px]">
+        <div className="space-y-4">
           {byCategory.length > 0 && (
             <Card className="p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-lg font-semibold text-ink">By category</h2>
+                <h2 className="font-display text-lg font-medium text-ink">By category</h2>
                 <span className="font-num text-sm text-slate2">{money(monthlyTotal)} / month</span>
               </div>
               <CategorySummary slices={byCategory} />
@@ -80,7 +80,7 @@ export default function Bills() {
               {rows.map((b) => (
                 <li key={b.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] font-num text-sm font-semibold text-white" style={{ background: categoryColor(b.category) }}>
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg font-num text-sm font-medium text-white" style={{ background: categoryColor(b.category) }}>
                       {b.name.charAt(0).toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -92,7 +92,7 @@ export default function Bills() {
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
-                    <span className="font-num font-semibold text-ink">−{money(Number(b.amount))}</span>
+                    <span className="font-num font-medium text-ink">−{money(Number(b.amount))}</span>
                     <button onClick={() => open(b)} className="text-sm text-slate2 hover:text-ink">Edit</button>
                   </div>
                 </li>

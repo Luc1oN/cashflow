@@ -3,37 +3,37 @@
 @tailwind utilities;
 
 /* ── Themes ───────────────────────────────────────────────────────────────
-   Midnight (electric-blue) is the default — applied on :root and when
-   data-theme="midnight". Daylight is the light option. Values are space-RGB
-   triplets so Tailwind's `rgb(var(--x) / <alpha>)` colors work. Existing names
-   (paper/ink/line/mist/moss/claret/amber2/violet) are mapped onto the new
-   token meanings so current classes keep working; income/positive stays green
-   via moss←pos. */
+   Ledger green. One warm neutral ramp per theme (stone), the logo's green as
+   the single chrome accent, and an ink-blue reserved for the Vault series.
+   Values are space-RGB triplets so Tailwind's `rgb(var(--x) / <alpha>)` works.
+   Older names (paper/ink/line/mist/moss/claret/amber2/violet) are aliased onto
+   these so existing classes keep working. */
 :root,
 [data-theme='midnight'] {
-  --bg: 7 10 18;            /* #070a12 */
-  --bg2: 10 14 26;          /* #0a0e1a */
-  --surface: 16 23 40;      /* #101728 */
-  --surface2: 24 33 58;     /* #18213a */
-  --border: 34 46 77;       /* #222e4d */
-  --border2: 43 58 96;      /* #2b3a60 */
-  --grid: 26 36 64;         /* #1a2440 */
-  --text: 238 242 252;      /* #eef2fc */
-  --text2: 194 204 228;     /* #c2cce4 */
-  --muted: 133 147 180;     /* #8593b4 */
-  --accent: 91 140 255;     /* #5b8cff */
-  --accent-strong: 130 168 255; /* #82a8ff */
-  --accent2: 157 107 255;   /* #9d6bff (violet) */
-  --accent-soft: 28 40 74;  /* ≈ accent @15% on bg */
-  --on-accent: 255 255 255;
-  --pos: 61 220 151;        /* #3ddc97 */
-  --neg: 255 107 129;       /* #ff6b81 */
-  --warn: 255 180 84;       /* #ffb454 */
-  --chip: 24 33 58;         /* #18213a */
-  --chip-text: 154 166 196; /* #9aa6c4 */
-  --card-shadow: 0 1px 0 rgba(255, 255, 255, .04), 0 20px 50px -20px rgba(0, 0, 0, .7);
+  --bg: 18 17 16;           /* #121110 */
+  --bg2: 22 21 19;          /* #161513 sidebar */
+  --surface: 27 26 24;      /* #1b1a18 */
+  --surface2: 36 34 32;     /* #242220 */
+  --border: 46 44 41;       /* #2e2c29 hairline */
+  --border2: 62 59 55;      /* #3e3b37 */
+  --grid: 38 36 33;         /* #262421 */
+  --text: 237 234 229;      /* #edeae5 */
+  --text2: 196 191 184;     /* #c4bfb8 */
+  --muted: 150 143 135;     /* #968f87 */
+  --accent: 74 186 142;     /* #4aba8e  logo green, lifted for dark */
+  --accent-strong: 120 210 172; /* #78d2ac */
+  --accent-soft: 28 48 40;  /* #1c3028 */
+  --on-accent: 14 26 20;
+  --btn: 237 234 229;       /* near-white primary button on dark */
+  --on-btn: 18 17 16;
+  --vault: 128 160 198;     /* #80a0c6 ink blue */
+  --pos: 92 196 146;        /* #5cc492 */
+  --neg: 236 112 104;       /* #ec7068 */
+  --warn: 228 166 72;       /* #e4a648 */
+  --chip: 36 34 32;
+  --chip-text: 150 143 135;
+  --card-shadow: none;
 
-  /* Aliases onto the names existing components already use */
   --paper: var(--bg);
   --ink: var(--text);
   --slate2: var(--muted);
@@ -43,82 +43,48 @@
   --mossdeep: var(--pos);
   --amber2: var(--warn);
   --claret: var(--neg);
-  --violet: var(--accent2);
-  --radius: 22px;
+  --accent2: var(--vault);
+  --violet: var(--vault);
+  color-scheme: dark;
 }
 
 [data-theme='daylight'] {
-  --bg: 238 241 247;        /* #eef1f7 */
-  --bg2: 246 248 252;       /* #f6f8fc */
-  --surface: 255 255 255;   /* #ffffff */
-  --surface2: 243 246 252;  /* #f3f6fc */
-  --border: 228 233 242;    /* #e4e9f2 */
-  --border2: 214 222 235;   /* #d6deeb */
-  --grid: 238 242 248;      /* #eef2f8 */
-  --text: 15 23 41;         /* #0f1729 */
-  --text2: 54 65 92;        /* #36415c */
-  --muted: 103 115 142;     /* #67738e */
-  --accent: 59 91 253;      /* #3b5bfd */
-  --accent-strong: 37 64 224; /* #2540e0 */
-  --accent2: 124 77 255;    /* #7c4dff */
-  --accent-soft: 231 236 255; /* ≈ accent @10% on white */
+  --bg: 250 249 247;        /* #faf9f7 paper (from the app manifest) */
+  --bg2: 244 243 239;       /* #f4f3ef sidebar */
+  --surface: 255 255 255;
+  --surface2: 243 242 238;  /* #f3f2ee */
+  --border: 230 228 223;    /* #e6e4df hairline */
+  --border2: 212 209 203;   /* #d4d1cb */
+  --grid: 237 235 231;      /* #edebe7 */
+  --text: 28 25 23;         /* #1c1917 */
+  --text2: 68 64 60;        /* #44403c */
+  --muted: 117 110 104;     /* #756e68 */
+  --accent: 14 123 95;      /* #0e7b5f logo green */
+  --accent-strong: 11 104 80; /* #0b6850 */
+  --accent-soft: 228 241 236; /* #e4f1ec */
   --on-accent: 255 255 255;
-  --pos: 16 163 107;        /* #10a36b */
-  --neg: 224 64 92;         /* #e0405c */
-  --warn: 201 133 27;       /* #c9851b */
-  --chip: 243 246 252;
-  --chip-text: 103 115 142;
-  --card-shadow: 0 1px 2px rgba(20, 30, 60, .04), 0 18px 40px -22px rgba(20, 30, 60, .28);
+  --btn: 14 123 95;
+  --on-btn: 255 255 255;
+  --vault: 63 102 144;      /* #3f6690 ink blue */
+  --pos: 15 118 78;         /* #0f764e */
+  --neg: 178 42 48;         /* #b22a30 ledger red */
+  --warn: 163 98 10;        /* #a3620a */
+  --chip: 243 242 238;
+  --chip-text: 117 110 104;
+  --card-shadow: 0 1px 2px rgba(28, 25, 23, .04);
+  color-scheme: light;
 }
 
 body {
   @apply bg-paper font-body text-ink antialiased;
 }
 
-/* Signature gradient — hero, primary button, brand mark, active fills, card visual ONLY. */
-.grad-accent {
-  background-image: linear-gradient(135deg, rgb(var(--accent)), rgb(var(--accent2)));
-}
-.grad-accent-text {
-  background-image: linear-gradient(135deg, rgb(var(--accent)), rgb(var(--accent2)));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+/* One easing curve for the whole app. */
+:root { --ease: cubic-bezier(0.2, 0.8, 0.2, 1); }
 
 /* Hide scrollbar (mobile bottom-bar scroll row) */
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
-
-/* ── Animations ──────────────────────────────────────────────────────────
-   Entrance defaults to a VISIBLE resting state: keyframe ends at opacity 1
-   with fill-mode both, and reduced-motion collapses duration so content is
-   never trapped invisible. */
-@keyframes riseIn {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-/* `forwards`, not `both` — see tailwind.config.js: `both` would apply the
-   opacity:0 start frame before the animation runs, trapping content invisible
-   if it never progresses. */
-.rise { animation: riseIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-@keyframes meshFloat {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(8%, 6%) scale(1.12); }
-  100% { transform: translate(0, 0) scale(1); }
-}
-@keyframes meshFloat2 {
-  0% { transform: translate(0, 0) scale(1.05); }
-  50% { transform: translate(-7%, -5%) scale(0.95); }
-  100% { transform: translate(0, 0) scale(1.05); }
-}
-.blob1 { animation: meshFloat 15s ease-in-out infinite; }
-.blob2 { animation: meshFloat2 17s ease-in-out infinite; }
-
-/* Card hover lift */
-.lift { transition: transform 0.2s ease, border-color 0.2s ease; }
-.lift:hover { transform: translateY(-3px); }
 
 /* Markdown rendering for AI advisor replies */
 .prose-cf { @apply text-sm leading-relaxed text-ink; }

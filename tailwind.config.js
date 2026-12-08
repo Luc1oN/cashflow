@@ -14,6 +14,10 @@ export default {
         'accent-soft': 'rgb(var(--accent-soft) / <alpha-value>)',
         'on-accent': 'rgb(var(--on-accent) / <alpha-value>)',
         accent2: 'rgb(var(--accent2) / <alpha-value>)',
+        btn: 'rgb(var(--btn) / <alpha-value>)',
+        'on-btn': 'rgb(var(--on-btn) / <alpha-value>)',
+        vault: 'rgb(var(--vault) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
         paper: 'rgb(var(--paper) / <alpha-value>)',
         bg2: 'rgb(var(--bg2) / <alpha-value>)',
         surface: 'rgb(var(--surface) / <alpha-value>)',
@@ -44,9 +48,15 @@ export default {
       boxShadow: {
         card: 'var(--card-shadow)',
       },
+      transitionTimingFunction: {
+        out: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+      },
       keyframes: {
-        rise: { from: { opacity: '0', transform: 'translateY(6px)' }, to: { opacity: '1', transform: 'translateY(0)' } },
-        toastIn: { from: { opacity: '0', transform: 'translateY(8px) scale(0.98)' }, to: { opacity: '1', transform: 'translateY(0) scale(1)' } },
+        // End on `transform: none`, not translateY(0): with `forwards` a held transform
+        // makes the page wrapper a containing block, trapping position:fixed children
+        // (modals) inside it instead of the viewport.
+        rise: { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'none' } },
+        toastIn: { from: { opacity: '0', transform: 'translateY(4px)' }, to: { opacity: '1', transform: 'none' } },
       },
       animation: {
         // `forwards`, never `both`: with `both` the element adopts the keyframe's
@@ -54,8 +64,8 @@ export default {
         // never progresses (backgrounded tab, bfcache restore, low-power mode)
         // leaves content invisible but still interactive. `forwards` keeps the
         // natural, visible state as the resting state.
-        rise: 'rise 0.35s ease-out forwards',
-        toastIn: 'toastIn 0.2s ease-out forwards',
+        rise: 'rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
+        toastIn: 'toastIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards',
       },
     },
   },
